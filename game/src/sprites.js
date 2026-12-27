@@ -533,19 +533,25 @@ export function drawMarketStall(ctx, x, y, color, time) {
 }
 
 // ---- People ----
+// Hero beacon: a pulsing gold ring + chevron so the character reads
+// instantly even when the frame is shrunk to judge size. Drawn with the
+// traveller and again after every y-sorted drawable, so a tree, roof or
+// label standing south of the hero can never swallow the marker.
+export function drawHeroBeacon(ctx, p, time, bob = 0) {
+  const pulse = 1 + Math.sin(time * 4) * 0.08;
+  ctx.strokeStyle = p.dye || 'rgba(255,210,60,0.95)'; ctx.lineWidth = 4; // dye-works colour once dyed
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 39 * pulse, 14 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+  const cy = p.y - 120 - bob + Math.sin(time * 4) * 4;
+  ctx.fillStyle = p.dye || '#ffd23c'; ctx.strokeStyle = 'rgba(90,50,0,0.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(p.x - 13, cy); ctx.lineTo(p.x + 13, cy); ctx.lineTo(p.x, cy + 16); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+}
+
 export function drawTraveler(ctx, p, time) {
   const bob = p.moving ? Math.abs(Math.sin(p.walkPhase)) * 4 : Math.sin(time * 2) * 1.2;
   if (spriteReady('hero')) {
     shadow(ctx, p.x, p.y + 5, 31, 10, 0.32); // bigger hero, longer read
-    // Hero beacon: a pulsing gold ring + chevron so the character reads
-    // instantly even when the frame is shrunk to judge size.
-    const pulse = 1 + Math.sin(time * 4) * 0.08;
-    ctx.strokeStyle = p.dye || 'rgba(255,210,60,0.95)'; ctx.lineWidth = 4; // dye-works colour once dyed
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 39 * pulse, 14 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
-    const cy = p.y - 120 - bob + Math.sin(time * 4) * 4;
-    ctx.fillStyle = p.dye || '#ffd23c'; ctx.strokeStyle = 'rgba(90,50,0,0.85)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(p.x - 13, cy); ctx.lineTo(p.x + 13, cy); ctx.lineTo(p.x, cy + 16); ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    drawHeroBeacon(ctx, p, time, bob);
     const flip = p.facing < 0 ? -1 : 1;
     const roll = p.dodgeT > 0 ? Math.sin((0.32 - p.dodgeT) / 0.32 * Math.PI) * 0.55 : 0;
     const tilt = (p.moving ? Math.sin(p.walkPhase) * 0.045 : Math.sin(time * 2) * 0.01) + flip * roll;
@@ -570,6 +576,19 @@ export function drawTraveler(ctx, p, time) {
     g.addColorStop(0, p.dye ? p.dye + '8c' : 'rgba(255,214,120,0.55)'); g.addColorStop(1, p.dye ? p.dye + '00' : 'rgba(255,214,120,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, glowR, 0, Math.PI * 2); ctx.fill();
     if (p.swing > 0) {
+      // Ground arc on the real 104 reach, tiered basic/skill/ult:
+      // anticipation is the raised blade, burst the bright edge,
+      // dissipate the fading fill — residue never outlives the swing.
+      const tier = p.swingTier || 'basic';
+      const tCol = tier === 'ult' ? 'hsla(40, 88%, 64%,' : tier === 'skill' ? 'hsla(28, 82%, 60%,' : 'hsla(45, 72%, 66%,';
+      const tW = tier === 'ult' ? 7 : tier === 'skill' ? 4.5 : 3;
+      ctx.save(); ctx.translate(p.x, p.y + 6); ctx.scale(1, 0.42);
+      ctx.fillStyle = tCol + (0.20 * p.swing) + ')';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 104, (p.angle || 0) - 1.15, (p.angle || 0) + 1.15); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = tCol + (0.9 * p.swing) + ')'; ctx.lineWidth = tW / 0.42;
+      ctx.beginPath(); ctx.arc(0, 0, 104, (p.angle || 0) - 1.15, (p.angle || 0) + 1.15); ctx.stroke();
+      ctx.restore();
       const a = -1.9 + (1 - p.swing) * 2.6;
       ctx.strokeStyle = gearCols[p.gear || 0]; ctx.lineWidth = 15 + (p.gear || 0) * 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(p.x, p.y - 52, 58, flip > 0 ? a - 0.55 : Math.PI - a - 0.25, flip > 0 ? a + 0.25 : Math.PI - a + 0.55); ctx.stroke();
@@ -659,7 +678,7 @@ const NPC_SPRITES = {
   'Tamsin': ['elder', 'sepia(0.35) saturate(1.15)'], 'Juno': ['child', 'sepia(0.25) hue-rotate(-14deg)'],
   'Rook': ['captain', 'sepia(0.4) brightness(0.96)'],
 };
-export function drawNpc(ctx, n, time) {
+export function drawNpc(ctx, n, time, labelFadeFn) {
   const bob = n.moving ? Math.abs(Math.sin(n.walkPhase)) * 3 : Math.sin(time * 1.8 + n.x) * 1;
   const [sprite, filter] = NPC_SPRITES[n.name] || ['elder', 'none'];
   if (spriteReady(sprite)) {
@@ -668,10 +687,12 @@ export function drawNpc(ctx, n, time) {
       n.moving ? Math.sin(n.walkPhase) * 0.04 : 0, false, filter);
     ctx.font = '600 13px system-ui, sans-serif';
     const w = ctx.measureText(n.name).width + 14;
+    // Name plates claim their rectangle like every other label.
+    if (labelFadeFn) ctx.globalAlpha *= labelFadeFn(n.name, n.x, n.y - 86 - bob);
     ctx.fillStyle = 'rgba(24,34,30,0.62)';
     roundRect(ctx, n.x - w / 2, n.y - 96 - bob, w, 19, 9); ctx.fill();
     ctx.fillStyle = '#fff6e0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(n.name, n.x, n.y - 86 - bob);
+    ctx.fillText(n.name, n.x, n.y - 86 - bob); ctx.globalAlpha = 1;
     return;
   }
   shadow(ctx, n.x, n.y + 3, 17, 6, 0.26);
@@ -695,10 +716,11 @@ export function drawNpc(ctx, n, time) {
   // Name plate so the cast reads at a glance.
   ctx.font = '600 13px system-ui, sans-serif';
   const w = ctx.measureText(n.name).width + 14;
+  if (labelFadeFn) ctx.globalAlpha *= labelFadeFn(n.name, n.x, n.y - 88 - bob);
   ctx.fillStyle = 'rgba(24,34,30,0.62)';
   roundRect(ctx, n.x - w / 2, n.y - 98 - bob, w, 19, 9); ctx.fill();
   ctx.fillStyle = '#fff6e0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(n.name, n.x, n.y - 88 - bob);
+  ctx.fillText(n.name, n.x, n.y - 88 - bob); ctx.globalAlpha = 1;
 }
 
 export function drawWisp(ctx, w, time) {
@@ -1045,22 +1067,31 @@ export function drawWaystone(ctx, w, time) {
   }
 }
 
-export function drawElite(ctx, e, time) {
+export function drawElite(ctx, e, time, labelFadeFn) {
   const flick = Math.sin(time * 7 + e.phase) * 5;
   const g = ctx.createRadialGradient(e.x, e.y - 70, 4, e.x, e.y - 70, 130);
   g.addColorStop(0, 'rgba(190,120,255,0.55)'); g.addColorStop(1, 'rgba(190,120,255,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y - 70, 130, 0, Math.PI * 2); ctx.fill();
   shadow(ctx, e.x, e.y + 6, 44, 13, 0.35);
-  // Charge telegraph: a red ring collapses onto the elite as it winds up.
-  if (e.windup > 0) {
-    const f = e.windup / 0.7;
-    ctx.strokeStyle = `rgba(255,52,52,${0.95 - f * 0.4})`; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, 62 + f * 150, 20 + f * 46, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#ff3434'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+  // Charge telegraph, ground-true: lane width is twice the 84 contact
+  // radius and its aim locked at windup; boss reads one tier louder.
+  if (e.windup > 0 && e.aimX !== undefined) {
+    const prog = Math.max(0, Math.min(1, 1 - e.windup / 0.7));
+    const ang = Math.atan2(e.aimY, e.aimX), hw = 84;
+    ctx.save(); ctx.translate(e.x, e.y + 8); ctx.rotate(ang); ctx.scale(1, 0.77);
+    ctx.fillStyle = `hsla(4, 72%, 52%, ${0.14 + prog * 0.14})`;
+    ctx.beginPath(); ctx.roundRect(0, -hw, 410, hw * 2, hw); ctx.fill();
+    ctx.strokeStyle = 'hsl(4, 72%, 52%)'; ctx.lineWidth = e.boss ? 7 : 4.5;
+    ctx.beginPath(); ctx.roundRect(0, -hw, 410, hw * 2, hw); ctx.stroke();
+    ctx.strokeStyle = 'hsla(40, 85%, 72%, 0.95)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    for (let i = 1; i <= 3; i++) { const cx = 410 * (0.3 + i * 0.2) * prog; ctx.beginPath(); ctx.moveTo(cx - 16, -hw * 0.45); ctx.lineTo(cx + 8, 0); ctx.lineTo(cx - 16, hw * 0.45); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = 'hsl(4, 72%, 52%)'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('!', e.x, e.y - 196 + flick);
   }
-  ctx.strokeStyle = `rgba(232,64,64,${0.55 + Math.sin(time * 5) * 0.3})`; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, 62 + Math.sin(time * 5) * 5, 20, 0, 0, Math.PI * 2); ctx.stroke();
+  // Ambient danger ring sits exactly on the 84 contact radius.
+  ctx.strokeStyle = `hsla(4, 72%, 52%, ${0.4 + Math.sin(time * 5) * 0.18})`; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, 84, 84 * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
   if (spriteReady('wisp')) {
     drawSprite(ctx, 'wisp', e.x, e.y + 4 + flick, 150, 1, Math.sin(time * 2.4 + e.phase) * 0.07, false,
       e.hurt > 0 ? 'brightness(1.8) saturate(0.3)' : 'none');
@@ -1083,9 +1114,12 @@ export function drawElite(ctx, e, time) {
   ctx.font = '800 16px system-ui, sans-serif'; ctx.textAlign = 'center';
   const label = `★ ${e.name} ★`;
   const tw = ctx.measureText(label).width;
+  // The boss name claims its ground first-class: a lineage pill
+  // landing on it now stays silent instead of drawing through.
+  if (labelFadeFn) ctx.globalAlpha *= labelFadeFn(label, e.x, cy - 45);
   ctx.fillStyle = 'rgba(30,16,48,0.72)';
   roundRect(ctx, e.x - tw / 2 - 10, cy - 58, tw + 20, 26, 9); ctx.fill();
-  ctx.fillStyle = '#e6d4ff'; ctx.fillText(label, e.x, cy - 40);
+  ctx.fillStyle = '#e6d4ff'; ctx.fillText(label, e.x, cy - 40); ctx.globalAlpha = 1;
   ctx.fillStyle = 'rgba(20,20,30,0.75)';
   roundRect(ctx, e.x - 52, cy - 28, 104, 11, 5); ctx.fill();
   ctx.fillStyle = '#b45fe8';

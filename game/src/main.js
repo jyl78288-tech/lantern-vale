@@ -106,6 +106,10 @@ const state = {
   dye: { built: [], vat: {}, cloths: 0, collects: 0, earned: 0, stirred: 0, stirAt: 0, worn: '' },
   chandle: { built: [], dip: {}, crates: 0, collects: 0, earned: 0, dipped: 0, dipAt: 0 },
   tan: { built: [], cure: {}, bundles: 0, collects: 0, earned: 0, scraped: 0, scrapeAt: 0 },
+  brew: { built: [], ferment: {}, barrels: 0, collects: 0, earned: 0, stirred: 0, stirAt: 0 },
+  bath: { built: [], heat: {}, soaks: 0, collects: 0, earned: 0, stoked: 0, stokeAt: 0, mendT: 0 },
+  glasshouse: { built: [], grow: {}, crates: 0, collects: 0, earned: 0, misted: 0, mistAt: 0 },
+  smoke: { built: [], cure: {}, crates: 0, collects: 0, earned: 0, stoked: 0, stokeAt: 0 },
   colossus: { x: 1250, y: 2280, wp: 1, facing: 1, phase: 0, riding: false, seen: false, rides: 0, bells: 0, bellAt: 0, shards: 0, shardT: 8, stepT: 0, printSide: 1, prints: [], drops: [] },
   resonance: { mode: {}, tuned: 0, switches: 0, form: 'ember', formSwitches: 0, poi: [] },
   tide: { t: 0, cycles: 0, lens: false, lensUses: 0, echoes: [], crits: 0, pulseDodges: 0, sand: 1, warned: false, flow: 0, flowT: 0, flowX: 884, flowY: 2151, silences: 0, settles: 0, ambushes: 0 },
@@ -1869,7 +1873,7 @@ function drawMilestone(hw, time, lit) {
   const label = paved ? `🛣 ${hw.name} · PAVED` : `🛣 ${hw.name} · dirt`;
   ctx.font = '800 12px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 18;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -128.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.68)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -140, lw, 23, 8); ctx.fill();
   ctx.fillStyle = paved ? '#ffd873' : '#ffe9a8';
@@ -2115,7 +2119,7 @@ function drawMuseum(time, lit) {
     : `🏛 Museum of Ages · 7/7 · ${state.museum.visitors} visitors`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, (n >= 7 ? -448 : n >= 4 ? -382 : -322) + 12.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, n >= 7 ? -448 : n >= 4 ? -382 : -322, lw, 25, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8';
@@ -2321,7 +2325,7 @@ function drawTroupe(time, lit) {
     : `🎭 Wandering Stage → ${troupeNext().name} · playbills ${T.seen.length}/5`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -219.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -232, lw, 25, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8';
@@ -2430,12 +2434,7 @@ function drawApiary(a, time, lit) {
     for (const px of [-34, 34]) { ctx.beginPath(); ctx.moveTo(px, 10); ctx.lineTo(px, -78); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(232,168,28,0.85)'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 6]);
     ctx.strokeRect(-38, -84, 76, 78); ctx.setLineDash([]);
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, -6, 8, 26);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-52, -34, 104, 30, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🐝 APIARY PLOT', 0, -19);
+    plotSign('🐝 APIARY PLOT', 0, -19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const g = ctx.createRadialGradient(0, -52, 4, 0, -52, 86);
@@ -2485,7 +2484,7 @@ function drawApiary(a, time, lit) {
     : `🐝 ${a.name} · honey ${Math.floor((state.apiary.honey[a.id] || 0) * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -163.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -176, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9a8';
@@ -2602,12 +2601,7 @@ function drawCableStation(l, end, time, lit) {
     ctx.beginPath(); ctx.moveTo(-58, -96); ctx.lineTo(58, -96); ctx.stroke();
     ctx.strokeStyle = l.color; ctx.lineWidth = 2.6; ctx.setLineDash([7, 6]);
     ctx.strokeRect(-52, -150, 104, 52); ctx.setLineDash([]);
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, -4, 8, 28);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-64, -42, 128, 32, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🚠 CABLEWAY PLOT', 0, -26);
+    plotSign('🚠 CABLEWAY PLOT', 0, -26); // Survey stakes, not billboards
   } else {
     if (lit) {
       const g = ctx.createRadialGradient(0, -120, 4, 0, -120, 130);
@@ -2642,7 +2636,7 @@ function drawCableStation(l, end, time, lit) {
   const label = built ? `🚠 ${here} → ${there}` : `🚠 ${l.name} — plot`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -183.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 25, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2841,12 +2835,7 @@ function drawAquaGate(l, end, time, lit) {
     ctx.beginPath(); ctx.moveTo(-56, -92); ctx.lineTo(56, -92); ctx.stroke();
     ctx.strokeStyle = '#3c9ec9'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 6]);
     ctx.strokeRect(-50, -146, 100, 52); ctx.setLineDash([]);
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, -4, 8, 28);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-68, -42, 136, 32, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('💧 AQUEDUCT PLOT', 0, -26);
+    plotSign('💧 AQUEDUCT PLOT', 0, -26); // Survey stakes, not billboards
   } else {
     if (lit) {
       const g = ctx.createRadialGradient(0, -86, 4, 0, -86, 122);
@@ -2895,7 +2884,7 @@ function drawAquaGate(l, end, time, lit) {
   const label = built ? `💧 ${here}` : `💧 ${l.name} — plot`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -169.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -182, lw, 25, 8); ctx.fill();
   ctx.fillStyle = '#c8f0ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3121,12 +3110,7 @@ function drawOrchard(o, time, lit) {
       ctx.fillStyle = o.leaf;
       ctx.beginPath(); ctx.arc(tx, ty - 40, 13, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 44, 8, 28);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-66, 8, 132, 32, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${o.icon} ORCHARD PLOT`, 0, 24);
+    plotSign(`${o.icon} ORCHARD PLOT`, 0, 24); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const g = ctx.createRadialGradient(0, -80, 6, 0, -80, 190);
@@ -3205,7 +3189,7 @@ function drawOrchard(o, time, lit) {
     : `${o.icon} ${o.name} · ${stage} · fruit ${Math.floor(fr * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -209.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -222, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#e4ffd8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3466,12 +3450,7 @@ function drawRanch(r, time, lit) {
       ctx.beginPath(); ctx.arc(hx, 30, 10, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(hx, 30, 4, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-72, 4, 144, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${r.icon} RANCH PLOT`, 0, 21);
+    plotSign(`${r.icon} RANCH PLOT`, 0, 21); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -70, 6, 0, -70, 205);
@@ -3542,7 +3521,7 @@ function drawRanch(r, time, lit) {
     : `${r.icon} ${r.name} · herd ${Math.floor(herd)}/12 · goods ${Math.floor(g * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -145.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -158, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#e4ffd8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3713,12 +3692,7 @@ function drawMine(m, time, lit) {
     ctx.strokeStyle = '#9aa4ae'; ctx.lineWidth = 4.4;
     ctx.beginPath(); ctx.moveTo(98, -4); ctx.quadraticCurveTo(120, -14, 140, -2); ctx.stroke();
     ctx.lineCap = 'butt';
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-76, 4, 152, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${m.icon} MINE PLOT`, 0, 21);
+    plotSign(`${m.icon} MINE PLOT`, 0, 21); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -60, 6, 0, -60, 215);
@@ -3820,7 +3794,7 @@ function drawMine(m, time, lit) {
     : `${m.icon} ${m.name} · depth ${ROMAN[Math.max(1, Math.floor(depth))]}/V · cart ${Math.floor(o * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -159.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -172, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3979,12 +3953,7 @@ function drawMeteo(m, time, lit) {
     ctx.moveTo(112, -49 + flap * 0.3); ctx.lineTo(128, -46 + flap * 0.6); ctx.lineTo(112, -38);
     ctx.closePath(); ctx.fill();
     ctx.lineCap = 'butt';
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-92, 2, 184, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${m.icon} WEATHER PLOT`, 0, 19);
+    plotSign(`${m.icon} WEATHER PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -110, 6, 0, -110, 240);
@@ -4112,7 +4081,7 @@ function drawMeteo(m, time, lit) {
     : `${m.icon} ${m.name} · gauge ${Math.floor(g * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -269.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -282, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -4285,7 +4254,7 @@ function drawHeartstone(h, time, lit) {
   const label = `${h.icon} ${h.name} · ${mode.toUpperCase()}`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -215.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -228, lw, 25, 8); ctx.fill();
   ctx.fillStyle = mode === 'overcharged' ? '#ffb13c' : mode === 'purified' ? '#9fe8b8' : '#ffe9c8';
@@ -4488,7 +4457,7 @@ function drawBreathVent(v, time) {
   ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center';
   const label = `🌬 ${v.name} · ${ph.toUpperCase()}`;
   const lw = ctx.measureText(label).width + 18;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -184.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.7)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 23, 7); ctx.fill();
   ctx.fillStyle = '#d8f2ff'; ctx.fillText(label, 0, -181); ctx.globalAlpha = 1;
@@ -4534,7 +4503,7 @@ function drawEchoSite(e, time) {
       ctx.font = '800 12px system-ui, sans-serif';
       const label = state.tide.lens ? `🔍 ${e.name} — step in to claim the echo` : `🕰 ${e.name} — raise the Yesterday Lens (H)`;
       const lw = ctx.measureText(label).width + 18;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -184.5); // Quiet Labels
       ctx.fillStyle = 'rgba(16,24,20,0.72)';
       ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 23, 7); ctx.fill();
       ctx.fillStyle = '#d8f2ff'; ctx.fillText(label, 0, -181); ctx.globalAlpha = 1;
@@ -4621,10 +4590,11 @@ function drawTideOverlay(W, H, time) {
   ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
   const label = `🔍 YESTERDAY LENS · echoes ${T.echoes.length}/5 · sand ${Math.ceil(T.sand * 12)}s · H lowers`;
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  const lensY = Math.min(sy + r + 10, H - 92); // never under the control bar
+  ctx.globalAlpha *= labelFade(label, sx, lensY + 12); // Quiet Labels
   ctx.fillStyle = 'rgba(16,28,40,0.78)';
-  ctx.beginPath(); ctx.roundRect(sx - lw / 2, sy + r + 10, lw, 24, 8); ctx.fill();
-  ctx.fillStyle = '#d8f2ff'; ctx.fillText(label, sx, sy + r + 26); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.roundRect(sx - lw / 2, lensY, lw, 24, 8); ctx.fill();
+  ctx.fillStyle = '#d8f2ff'; ctx.fillText(label, sx, lensY + 16); ctx.globalAlpha = 1;
 }
 
 // Weavers' Workshops of the Vale: civilization learns to clothe itself.
@@ -4749,12 +4719,7 @@ function drawWeave(w, time, lit) {
       ctx.beginPath(); ctx.roundRect(sx, 6, 24, 38, 6); ctx.fill();
       ctx.fillStyle = '#8a6a3a'; ctx.fillRect(sx - 3, 0, 30, 7); ctx.fillRect(sx - 3, 43, 30, 7);
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-104, 2, 208, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${w.icon} WEAVER'S PLOT`, 0, 19);
+    plotSign(`${w.icon} WEAVER'S PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -100, 6, 0, -100, 240);
@@ -4839,7 +4804,7 @@ function drawWeave(w, time, lit) {
     : `${w.icon} ${w.name} · bolt ${Math.floor(b * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -163.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -176, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -4972,12 +4937,7 @@ function drawKiln(k, time, lit) {
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
       ctx.beginPath(); ctx.ellipse(cx - 6, 21, 7, 4, -0.4, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-104, 2, 208, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} KILN PLOT`, 0, 19);
+    plotSign(`${k.icon} KILN PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -100, 6, 0, -100, 240);
@@ -5083,7 +5043,7 @@ function drawKiln(k, time, lit) {
     : `${k.icon} ${k.name} · firing ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -193.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -206, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5218,12 +5178,7 @@ function drawPress(k, time, lit) {
       ctx.fillStyle = '#f4ecd8';
       ctx.beginPath(); ctx.ellipse(cx, 12, 17, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.roundRect(-104, 2, 208, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#4a341e'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} PRESS PLOT`, 0, 19);
+    plotSign(`${k.icon} PRESS PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -100, 6, 0, -100, 240);
@@ -5324,7 +5279,7 @@ function drawPress(k, time, lit) {
     : `${k.icon} ${k.name} · ream ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -193.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -206, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5458,12 +5413,7 @@ function drawGlass(k, time, lit) {
       ctx.beginPath(); ctx.arc(cx + 7, 40, 2.6, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#eef6f8'; ctx.beginPath(); ctx.roundRect(-118, 2, 236, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#33505c'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} GLASSWORKS PLOT`, 0, 19);
+    plotSign(`${k.icon} GLASSWORKS PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(-70, -90, 6, -70, -90, 250);
@@ -5576,7 +5526,7 @@ function drawGlass(k, time, lit) {
     : `${k.icon} ${k.name} · crate ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -213.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -226, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5725,12 +5675,7 @@ function drawInn(k, time, lit) {
       ctx.beginPath(); ctx.arc(cx - 20, 31, 4.6, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(cx + 20, 31, 4.6, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-4, 40, 8, 30);
-    ctx.fillStyle = '#fbf3e2'; ctx.beginPath(); ctx.roundRect(-118, 2, 236, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#6a4a28'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} INN PLOT`, 0, 19);
+    plotSign(`${k.icon} INN PLOT`, 0, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 260);
@@ -5845,7 +5790,7 @@ function drawInn(k, time, lit) {
     : `${k.icon} ${k.name} · ledger ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -213.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -226, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5983,12 +5928,7 @@ function drawSaw(k, time, lit) {
     ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
     ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(36, 40, 8, 30);
-    ctx.fillStyle = '#fbf3e2'; ctx.beginPath(); ctx.roundRect(-78, 2, 236, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#6a4a28'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} SAWMILL PLOT`, 40, 19);
+    plotSign(`${k.icon} SAWMILL PLOT`, 40, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 260);
@@ -6081,7 +6021,7 @@ function drawSaw(k, time, lit) {
     : `${k.icon} ${k.name} · pile ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -213.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -226, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -6237,12 +6177,7 @@ function drawDye(k, time, lit) {
     ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
     ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(36, 40, 8, 30);
-    ctx.fillStyle = '#fbf3e2'; ctx.beginPath(); ctx.roundRect(-78, 2, 236, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#6a4a28'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} DYE WORKS PLOT`, 40, 19);
+    plotSign(`${k.icon} DYE WORKS PLOT`, 40, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 260);
@@ -6335,7 +6270,7 @@ function drawDye(k, time, lit) {
     : `${k.icon} ${k.name} · vat ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -183.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -6477,12 +6412,7 @@ function drawChandle(k, time, lit) {
     ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
     ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(36, 40, 8, 30);
-    ctx.fillStyle = '#fbf3e2'; ctx.beginPath(); ctx.roundRect(-82, 2, 244, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#6a4a28'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} CHANDLERY PLOT`, 40, 19);
+    plotSign(`${k.icon} CHANDLERY PLOT`, 40, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 270);
@@ -6585,7 +6515,7 @@ function drawChandle(k, time, lit) {
     : `${k.icon} ${k.name} · batch ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -191.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -204, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -6719,12 +6649,7 @@ function drawTan(k, time, lit) {
     ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
     ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(36, 40, 8, 30);
-    ctx.fillStyle = '#fbf3e2'; ctx.beginPath(); ctx.roundRect(-82, 2, 244, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#6a4a28'; ctx.font = '800 12.5px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${k.icon} TANNERY PLOT`, 40, 19);
+    plotSign(`${k.icon} TANNERY PLOT`, 40, 19); // Survey stakes, not billboards
   } else {
     if (ready || lit) {
       const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 270);
@@ -6823,11 +6748,1024 @@ function drawTan(k, time, lit) {
     : `${k.icon} ${k.name} · cure ${Math.floor(f * 100)}%`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -191.5); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -204, lw, 25, 8); ctx.fill();
   ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, 0, -191); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+
+// Breweries of the Vale: civilization learns to celebrate. Six
+// breweries ferment six brews — Ember Hearthale, Pinewood
+// Honeymead, Starfall Starbrew, Crystal Frostbrew, Harbor
+// Brinebrew and Amber Sunbrew. A raised brewery is alive: three
+// great vats bubble under their foam, the copper kettle steams
+// through its chimney, finished barrels stack by the yard gate —
+// faster with orchard fruit for the mash, apiary honey for the
+// yeast and aqueduct water for the wort, faster still in autumn
+// harvest, and a barrel sold then pays the autumn premium. E
+// stirs the mash to hurry the ferment. And every brewery you
+// raise pours for the bearer himself: a hearty vale brew in the
+// flask and your stamina comes back faster with every brewery
+// standing, so the road itself gets shorter. Brewer families
+// settle by the vats, all six make you Master Brewer, and both
+// maps pin every brewery in its brew colour.
+const BREWERIES = [
+  { id: 'ember-brew',   name: 'Ember Hearthale Brewery',    brew: 'Hearthale', icon: '🔥', x: 900,  y: 1440, coins: 90,  cost: { wheat: 4, timber: 3 },    color: '#c96a1e' },
+  { id: 'pine-brew',    name: 'Pinewood Honeymead Brewery', brew: 'Honeymead', icon: '🌲', x: 980,  y: 260,  coins: 95,  cost: { timber: 5 },              color: '#8a9a3a' },
+  { id: 'star-brew',    name: 'Starfall Starbrew Brewery',  brew: 'Starbrew',  icon: '⭐', x: 3380, y: 260,  coins: 165, cost: { timber: 4, iron: 2 },     color: '#7a6fd0' },
+  { id: 'crystal-brew', name: 'Crystal Frostbrew Brewery',  brew: 'Frostbrew', icon: '💎', x: 3800, y: 1140, coins: 180, cost: { timber: 4, crystal: 3 },  color: '#4fc3c0' },
+  { id: 'harbor-brew',  name: 'Harbor Brinebrew Brewery',   brew: 'Brinebrew', icon: '⚓', x: 3840, y: 2700, coins: 145, cost: { wheat: 3, timber: 4 },    color: '#3c7ea8' },
+  { id: 'amber-brew',   name: 'Amber Sunbrew Brewery',      brew: 'Sunbrew',   icon: '☀️', x: 1900, y: 2980, coins: 140, cost: { wheat: 5 },               color: '#e8b13c' },
+];
+state.brewDefs = BREWERIES; // HUD ledger + both maps' pins
+const brewBuilt = (k) => state.brew.built.includes(k.id);
+// Orchard fruit, apiary honey and aqueduct water feed the mash;
+// autumn harvest fills every vat to the brim.
+function brewBoost() {
+  return (1 + state.orchard.planted.length * 0.05 + state.apiary.built.length * 0.05 + state.aqua.built.length * 0.04)
+    * (seasonOf(state.day).id === 'autumn' ? 1.25 : 1);
+}
+function brewLabel(k) {
+  const K = state.brew;
+  if (!brewBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.brew}, stamina returns faster)`;
+  const f = K.ferment[k.id] || 0;
+  if (f >= 1) return `E — sell the barrel 🍺 at ${k.name} (barrels ${K.barrels} · breweries ${K.built.length}/6${seasonOf(state.day).id === 'autumn' ? ' · autumn premium!' : ''})`;
+  const cd = Math.ceil(K.stirAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · ferment ${Math.floor(f * 100)}% · next stir in ${cd}s`
+    : `E — stir the mash at ${k.name} 🍺 (hurry the ferment · ${Math.floor(f * 100)}%)`;
+}
+function interactBrew(k) {
+  const K = state.brew, p = state.player;
+  if (!brewBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then fill the first vat for ${k.brew}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.ferment[k.id] = 0.25;
+    burst(k.x, k.y - 140, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'brew');
+    toast(`${k.icon} ${k.name} is fermenting (${K.built.length}/6)! Vats bubbling, ${k.brew} on the way — morale +3, and your stamina already returns faster.`, 5.5);
+    achieve('brew-first', 'First Mash');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of BREWERIES) launchFirework(q.x, q.y - 360);
+      toast('🍺✦ ALL SIX BREWERIES FERMENTING — hearthale, honeymead, starbrew, frostbrew, brinebrew and sunbrew: every inn in the vale pours your brew. You are Master Brewer. +240 coins.', 6.5);
+      achieve('brew-all', 'Master Brewer');
+    }
+    return;
+  }
+  if ((K.ferment[k.id] || 0) >= 1) {
+    const autumn = seasonOf(state.day).id === 'autumn';
+    const pay = Math.round((20 + K.built.length * 4 + state.festival.morale / 5) * (autumn ? 1.35 : 1));
+    K.ferment[k.id] = 0.12; K.barrels++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    state.festival.morale = clamp(state.festival.morale + 1, 0, 100);
+    burst(k.x, k.y - 160, k.color, 44, 200);
+    sfx('coin'); sfx('bell'); gainXp(10, 'brew-sell');
+    toast(`${k.icon} ${k.brew} sold at ${k.name}: +${pay} coins${autumn ? ' (autumn harvest premium!)' : ''}, morale +1 · barrels ${K.barrels}.`, 5);
+    if (K.collects >= 10) achieve('brew-sell-10', 'Ten Barrels Sold');
+    return;
+  }
+  if (state.elapsed < K.stirAt) {
+    toast(`${k.icon} The mash is still fermenting — ${Math.floor((K.ferment[k.id] || 0) * 100)}%. Orchard fruit, apiary honey, aqueduct water and autumn harvest feed the vats.`, 4);
+    sfx('pop'); return;
+  }
+  K.stirAt = state.elapsed + 14; K.stirred++;
+  K.ferment[k.id] = Math.min(1, (K.ferment[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 110, k.color, 30, 160);
+  sfx('pop'); gainXp(4, 'brew-stir');
+  toast(`🍺 Mash stirred at ${k.name}: ${k.brew} foaming higher — ${Math.floor(K.ferment[k.id] * 100)}%.`, 4.5);
+}
+function updateBreweries(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.brew;
+  if (!K.built.length) return;
+  const boost = brewBoost();
+  for (const k of BREWERIES) {
+    if (!brewBuilt(k)) continue;
+    const f = K.ferment[k.id] || 0;
+    if (f >= 1) continue;
+    K.ferment[k.id] = Math.min(1, f + dt / 46 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.ferment[k.id] >= 1 && dist(state.player.x, state.player.y, k.x, k.y) < 1100)
+      toast(`${k.icon} A barrel of ${k.brew} is ready at ${k.name} — E to sell it${seasonOf(state.day).id === 'autumn' ? ' at the autumn premium' : ''}!`, 3.4);
+  }
+}
+function drawBrew(k, time, lit) {
+  const built = brewBuilt(k);
+  const f = state.brew.ferment[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  // Long shadow and the brewery yard, spilled in the brew's colour.
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(240,226,196,0.55)' : 'rgba(240,226,196,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Grain sacks waiting by the yard, plot or brewery.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 30;
+    ctx.fillStyle = '#d9b96a'; ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.ellipse(bx, 40, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(110,80,36,0.6)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.ellipse(bx, 31, 7, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    plotSign(`${k.icon} BREWERY PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 270);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -90, 270, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(24,20,30,0.28)';
+    ctx.beginPath(); ctx.ellipse(10, 52, 150, 15, 0, 0, Math.PI * 2); ctx.fill();
+    // The copper kettle behind the vats, chimney steaming.
+    ctx.fillStyle = '#b56a32';
+    ctx.beginPath(); ctx.roundRect(96, -128, 74, 96, 26); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,48,20,0.65)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#d98a4a';
+    ctx.beginPath(); ctx.ellipse(133, -128, 37, 13, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#8a4f24'; ctx.fillRect(126, -186, 14, 48);
+    ctx.fillStyle = k.color; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(133, -84, 15, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#fbf3e2'; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ph = (time * 0.32 + i * 0.33 + (k.x % 7) * 0.05) % 1;
+      ctx.fillStyle = 'rgba(251,243,226,0.55)'; ctx.globalAlpha = 0.55 * (1 - ph);
+      ctx.beginPath(); ctx.arc(133 + Math.sin(ph * 7 + i) * 7, -192 - ph * 52, 4 + ph * 9, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Three fermenting vats: staved barrels, foam climbing with
+    // the ferment, bubbles breaking the surface.
+    for (let i = 0; i < 3; i++) {
+      const vx = -138 + i * 84;
+      ctx.fillStyle = '#8a5f36';
+      ctx.beginPath();
+      ctx.moveTo(vx - 32, 48); ctx.quadraticCurveTo(vx - 40, -28, vx - 30, -92);
+      ctx.lineTo(vx + 30, -92); ctx.quadraticCurveTo(vx + 40, -28, vx + 32, 48);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,44,26,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(70,44,26,0.45)'; ctx.lineWidth = 1.6;
+      for (const sx of [-18, 0, 18]) {
+        ctx.beginPath(); ctx.moveTo(vx + sx, -90);
+        ctx.quadraticCurveTo(vx + sx * 1.25, -24, vx + sx, 46); ctx.stroke();
+      }
+      ctx.strokeStyle = '#4a3421'; ctx.lineWidth = 4.4;
+      for (const hy of [-72, -24, 30]) {
+        ctx.beginPath(); ctx.moveTo(vx - 35, hy);
+        ctx.quadraticCurveTo(vx, hy + 7, vx + 35, hy); ctx.stroke();
+      }
+      // The brew surface and its foam cap, taller as it ferments.
+      ctx.fillStyle = k.color;
+      ctx.beginPath(); ctx.ellipse(vx, -92, 30, 9, 0, 0, Math.PI * 2); ctx.fill();
+      const foamH = 3 + f * 15;
+      ctx.fillStyle = '#fff6e0';
+      for (let b = 0; b < 6; b++) {
+        const bx2 = vx - 22 + b * 9, bob2 = Math.sin(time * 2.6 + b * 1.7 + i * 2.3) * 1.8;
+        ctx.beginPath(); ctx.arc(bx2, -94 - foamH * (0.4 + 0.6 * Math.abs(Math.sin(b * 2.1))) + bob2, 5.6, 0, Math.PI * 2); ctx.fill();
+      }
+      // Bubbles rising past the rim.
+      for (let b = 0; b < 3; b++) {
+        const ph = (time * 0.5 + b * 0.34 + i * 0.21) % 1;
+        ctx.fillStyle = 'rgba(255,246,224,0.8)'; ctx.globalAlpha = 0.75 * (1 - ph);
+        ctx.beginPath(); ctx.arc(vx - 14 + b * 14 + Math.sin(ph * 9 + b) * 3, -104 - foamH - ph * 36, 2.4 + ph * 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, -54, -168);
+    // Finished barrel stack grows with the ferment.
+    const rows = 1 + Math.round(f * 3);
+    for (let r = 0; r < rows; r++) {
+      const py = 40 - r * 24, px = 150 + (r % 2) * 8;
+      ctx.fillStyle = '#9a6c3c';
+      ctx.beginPath(); ctx.roundRect(px - 20, py - 13, 40, 26, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,44,26,0.65)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.strokeStyle = '#4a3421'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(px - 12, py - 13); ctx.lineTo(px - 12, py + 13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px + 12, py - 13); ctx.lineTo(px + 12, py + 13); ctx.stroke();
+      ctx.fillStyle = k.color;
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🍺', 154, 40 - rows * 24 - 14 + Math.sin(time * 3) * 3);
+    }
+    // The brewer at the middle vat, paddle circling the mash.
+    const stir = Math.sin(time * 2.2 + k.x * 0.01) * 9;
+    const bob = Math.abs(Math.sin(time * 2.2 + k.x * 0.01)) * 3;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(6, 2 - bob, 18, 46, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(15, -8 - bob, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(15, -12 - bob, 9.2, Math.PI, 0); ctx.fill();
+    ctx.fillRect(6, -14 - bob, 18, 5);
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(22, 10 - bob); ctx.lineTo(-30 + stir, -66); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#8a5f36';
+    ctx.beginPath(); ctx.ellipse(-30 + stir, -62, 9, 5, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} BARREL READY · ${k.name}`
+    : `${k.icon} ${k.name} · ferment ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, -191.5); // Quiet Labels
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, -204, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, -191); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Bathhouses of the Vale: civilization learns to rest. Six
+// bathhouses heat six steaming waters — Grove Heartsteam,
+// Pinewood Cedarsteam, Starfall Starsteam, Crystal Crystalsteam,
+// Harbor Brinesteam and Amber Sunsteam. A raised bathhouse is
+// alive: two stone-rimmed pools steam under their lanterns, a
+// bamboo spout pours without pause, bathers bob chin-deep while
+// towels dry on the rack — faster with aqueduct water to fill
+// the pools, kiln brick to hold the heat and glass tile to glaze
+// the rim, faster still in winter when the whole vale comes
+// shivering, and a full house opened then pays the winter
+// premium. E stokes the boiler to hurry the heating, and opening
+// the baths lets the bearer soak too. And every bathhouse you
+// raise mends the bearer himself: warm water in the bones, and
+// your hearts knit back together on the road, faster with every
+// bathhouse standing. Bath-keeper families settle by the pools,
+// all six make you Master of the Baths, and both maps pin every
+// bathhouse in its steam colour.
+const BATHHOUSES = [
+  { id: 'grove-bath',   name: 'Grove Heartsteam Baths',   water: 'Heartsteam',  icon: '🌳', x: 2100, y: 1480, coins: 95,  cost: { timber: 4 },            color: '#86b83c' },
+  { id: 'pine-bath',    name: 'Pinewood Cedarsteam Baths', water: 'Cedarsteam',   icon: '🌲', x: 1300, y: 260,  coins: 100, cost: { timber: 5 },            color: '#3f8a6a' },
+  { id: 'star-bath',    name: 'Starfall Starsteam Baths',  water: 'Starsteam',    icon: '⭐', x: 3820, y: 520,  coins: 170, cost: { timber: 4, iron: 2 },   color: '#8a7ae0' },
+  { id: 'crystal-bath', name: 'Crystal Crystalsteam Baths', water: 'Crystalsteam', icon: '💎', x: 3320, y: 1740, coins: 185, cost: { timber: 4, crystal: 3 }, color: '#3fb8c9' },
+  { id: 'harbor-bath',  name: 'Harbor Brinesteam Baths',   water: 'Brinesteam',   icon: '⚓', x: 4140, y: 2100, coins: 150, cost: { timber: 4 },            color: '#2e7ea8' },
+  { id: 'amber-bath',   name: 'Amber Sunsteam Baths',      water: 'Sunsteam',     icon: '☀️', x: 2320, y: 2920, coins: 145, cost: { timber: 4, wheat: 2 },  color: '#e0a83c' },
+];
+state.bathDefs = BATHHOUSES; // HUD ledger + both maps' pins
+const bathBuilt = (k) => state.bath.built.includes(k.id);
+// Aqueduct water fills the pools, kiln brick holds the heat and
+// glass tile glazes the rim; winter sends the whole vale shivering.
+function bathBoost() {
+  return (1 + state.aqua.built.length * 0.05 + state.kiln.built.length * 0.04 + state.glass.built.length * 0.04)
+    * (seasonOf(state.day).id === 'winter' ? 1.3 : 1);
+}
+function bathLabel(k) {
+  const K = state.bath;
+  if (!bathBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.water}, hearts mend on the road)`;
+  const f = K.heat[k.id] || 0;
+  if (f >= 1) return `E — open the baths ♨️ at ${k.name} (soaks ${K.soaks} · bathhouses ${K.built.length}/6${seasonOf(state.day).id === 'winter' ? ' · winter premium!' : ''})`;
+  const cd = Math.ceil(K.stokeAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · heating ${Math.floor(f * 100)}% · next stoke in ${cd}s`
+    : `E — stoke the boiler at ${k.name} ♨️ (hurry the heating · ${Math.floor(f * 100)}%)`;
+}
+function interactBath(k) {
+  const K = state.bath, p = state.player;
+  if (!bathBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then ring the first pool with stone for ${k.water}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.heat[k.id] = 0.25;
+    burst(k.x, k.y - 140, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'bath');
+    toast(`${k.icon} ${k.name} is steaming (${K.built.length}/6)! Pools filling, ${k.water} warming — morale +3, and your hearts already mend on the road.`, 5.5);
+    achieve('bath-first', 'First Steam');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of BATHHOUSES) launchFirework(q.x, q.y - 360);
+      toast('♨️✦ ALL SIX BATHHOUSES STEAMING — heartsteam, cedarsteam, starsteam, crystalsteam, brinesteam and sunsteam: the whole vale soaks warm tonight. You are Master of the Baths. +240 coins.', 6.5);
+      achieve('bath-all', 'Master of the Baths');
+    }
+    return;
+  }
+  if ((K.heat[k.id] || 0) >= 1) {
+    const winter = seasonOf(state.day).id === 'winter';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (winter ? 1.4 : 1));
+    K.heat[k.id] = 0.12; K.soaks++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    p.hp = Math.min(p.maxHp, p.hp + 2);
+    state.festival.morale = clamp(state.festival.morale + 2, 0, 100);
+    burst(k.x, k.y - 160, k.color, 44, 200);
+    sfx('coin'); sfx('bell'); gainXp(10, 'bath-open');
+    toast(`${k.icon} Full house at ${k.name}: +${pay} coins${winter ? ' (winter premium!)' : ''}, morale +2, and you soak too — hearts mended · soaks ${K.soaks}.`, 5);
+    if (K.collects >= 10) achieve('bath-open-10', 'Ten Full Houses');
+    return;
+  }
+  if (state.elapsed < K.stokeAt) {
+    toast(`${k.icon} The pools are still heating — ${Math.floor((K.heat[k.id] || 0) * 100)}%. Aqueduct water, kiln brick, glass tile and winter cold feed the steam.`, 4);
+    sfx('pop'); return;
+  }
+  K.stokeAt = state.elapsed + 14; K.stoked++;
+  K.heat[k.id] = Math.min(1, (K.heat[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 110, k.color, 30, 160);
+  sfx('pop'); gainXp(4, 'bath-stoke');
+  toast(`♨️ Boiler stoked at ${k.name}: ${k.water} steaming higher — ${Math.floor(K.heat[k.id] * 100)}%.`, 4.5);
+}
+function updateBathhouses(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.bath, p = state.player;
+  if (!K.built.length) return;
+  // Warm water in the bones: hearts knit back on the road, one
+  // heart every 75 seconds divided by the bathhouses standing.
+  if (p.hp < p.maxHp) {
+    K.mendT += dt;
+    if (K.mendT >= 75 / state.bath.built.length) {
+      K.mendT = 0; p.hp = Math.min(p.maxHp, p.hp + 1);
+      toast('♨️ Warm water in the bones — a heart mends.', 2.2);
+    }
+  } else K.mendT = 0;
+  const boost = bathBoost();
+  for (const k of BATHHOUSES) {
+    if (!bathBuilt(k)) continue;
+    const f = K.heat[k.id] || 0;
+    if (f >= 1) continue;
+    K.heat[k.id] = Math.min(1, f + dt / 46 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.heat[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.water} pools are steaming at ${k.name} — E to open the baths${seasonOf(state.day).id === 'winter' ? ' at the winter premium' : ''}!`, 3.4);
+  }
+}
+function drawBath(k, time, lit) {
+  const built = bathBuilt(k);
+  const f = state.bath.heat[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  // Long shadow and the bath yard, spilled in the steam's colour.
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(226,238,232,0.55)' : 'rgba(226,238,232,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Firewood stacked for the boiler, plot or bathhouse.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 30;
+    ctx.fillStyle = '#8a5f36'; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.roundRect(bx - 13, 30, 26, 13, 6); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#d9b96a';
+    ctx.beginPath(); ctx.ellipse(bx + 13, 36, 4.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // Ring of pool stones waiting for the first water.
+    ctx.strokeStyle = 'rgba(110,104,96,0.85)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(0, -6, 96, 30, 0, 0, Math.PI * 2); ctx.stroke();
+    plotSign(`${k.icon} BATH PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -90, 6, 0, -90, 270);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -90, 270, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(24,20,30,0.28)';
+    ctx.beginPath(); ctx.ellipse(10, 52, 150, 15, 0, 0, Math.PI * 2); ctx.fill();
+    // The boiler house behind the pools, chimney steaming.
+    ctx.fillStyle = '#9a6c4c';
+    ctx.beginPath(); ctx.roundRect(104, -118, 66, 84, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,58,32,0.65)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = k.color;
+    ctx.beginPath();
+    ctx.moveTo(96, -118); ctx.lineTo(137, -152); ctx.lineTo(178, -118); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(156, -176, 13, 42);
+    ctx.fillStyle = '#ffb35c';
+    ctx.beginPath(); ctx.arc(137, -78, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fbf3e2'; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ph = (time * 0.3 + i * 0.33 + (k.x % 7) * 0.05) % 1;
+      ctx.fillStyle = 'rgba(251,243,226,0.55)'; ctx.globalAlpha = 0.55 * (1 - ph);
+      ctx.beginPath(); ctx.arc(162 + Math.sin(ph * 7 + i) * 7, -182 - ph * 52, 4 + ph * 9, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Two stone-rimmed pools: the great pool and the quiet pool,
+    // water brightening as the heat climbs.
+    const pools = [{ x: -52, y: 6, rx: 108, ry: 36 }, { x: 96, y: 26, rx: 58, ry: 22 }];
+    for (const [pi, pool] of pools.entries()) {
+      ctx.fillStyle = '#8d8578';
+      ctx.beginPath(); ctx.ellipse(pool.x, pool.y + 5, pool.rx + 9, pool.ry + 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(84,78,68,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+      // Rim stones, one by one.
+      ctx.fillStyle = '#a89e8c';
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.ellipse(pool.x + Math.cos(a) * (pool.rx + 4), pool.y + 3 + Math.sin(a) * (pool.ry + 5), 10, 6, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const wg = ctx.createRadialGradient(pool.x, pool.y - 6, 6, pool.x, pool.y, pool.rx);
+      wg.addColorStop(0, '#c8f2ee');
+      wg.addColorStop(0.65, k.color);
+      wg.addColorStop(1, k.color);
+      ctx.globalAlpha = 0.55 + f * 0.45;
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.ellipse(pool.x, pool.y, pool.rx, pool.ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Ripples widening from the bamboo spout.
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 3; i++) {
+        const ph = (time * 0.45 + i * 0.33 + pi * 0.2) % 1;
+        ctx.globalAlpha = 0.6 * (1 - ph);
+        ctx.beginPath();
+        ctx.ellipse(pool.x - pool.rx * 0.55, pool.y - 4, 8 + ph * pool.rx * 0.55, 3 + ph * pool.ry * 0.55, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // Bathers chin-deep, bobbing in the steam.
+      const heads = pi === 0 ? [-58, -6, 44] : [80, 116];
+      for (const [hi, hx] of heads.entries()) {
+        const bob = Math.sin(time * 1.7 + hi * 2.1 + pi * 3 + k.x * 0.01) * 2.4;
+        ctx.fillStyle = '#f2c9a0';
+        ctx.beginPath(); ctx.arc(pool.x + hx - (pi === 0 ? 0 : pool.x), pool.y - 8 + bob, 8.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ['#5a3a28', '#2e2a26', '#8a5a34'][hi % 3];
+        ctx.beginPath(); ctx.arc(pool.x + hx - (pi === 0 ? 0 : pool.x), pool.y - 12 + bob, 9.2, Math.PI, 0); ctx.fill();
+        // Towel folded on the head, bathhouse fashion.
+        ctx.fillStyle = '#fbf3e2';
+        ctx.beginPath(); ctx.roundRect(pool.x + hx - (pi === 0 ? 0 : pool.x) - 7, pool.y - 22 + bob, 14, 5.5, 2.5); ctx.fill();
+      }
+      // Steam curls climbing off the water, taller as it heats.
+      for (let i = 0; i < 6; i++) {
+        const ph = (time * 0.34 + i * 0.17 + pi * 0.31 + (k.x % 5) * 0.04) % 1;
+        const sx = pool.x - pool.rx * 0.7 + (i / 5) * pool.rx * 1.4 + Math.sin(ph * 6 + i * 1.9) * 9;
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.globalAlpha = (0.34 + f * 0.52) * (1 - ph);
+        ctx.beginPath(); ctx.arc(sx, pool.y - 16 - ph * (66 + f * 60), 8 + ph * 19, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // Bamboo spout pouring into the great pool without pause.
+    ctx.strokeStyle = '#7a9a4a'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-172, -52); ctx.lineTo(-112, -34); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = 'rgba(160,230,240,0.9)'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(-110, -32);
+    ctx.quadraticCurveTo(-106, -12, -110, 2 + Math.sin(time * 9) * 1.6); ctx.stroke();
+    // Lantern posts at the pool corners, lit after dusk.
+    for (const lx of [-168, 168]) {
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(lx - 3, -64, 6, 104);
+      ctx.fillStyle = lit || ready ? '#ffd98a' : '#f3e2c0';
+      ctx.beginPath(); ctx.roundRect(lx - 10, -88, 20, 26, 7); ctx.fill();
+      ctx.strokeStyle = k.color; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = k.color; ctx.fillRect(lx - 12, -94, 24, 6);
+    }
+    // Towels drying on the rack by the quiet pool.
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(-178, -108); ctx.lineTo(-96, -108); ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const sway = Math.sin(time * 1.6 + i * 1.4) * 2.4;
+      ctx.fillStyle = ['#fbf3e2', k.color, '#f6d9e8'][i];
+      ctx.beginPath(); ctx.roundRect(-172 + i * 28 + sway * 0.4, -108, 21, 34 + sway, 3); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,74,44,0.4)'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, -52, -128);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('♨️', -52, -158 + Math.sin(time * 3) * 3);
+    }
+    // The bath-keeper with a bucket, testing the water.
+    const dip = Math.sin(time * 2 + k.x * 0.01) * 5;
+    const bob2 = Math.abs(Math.sin(time * 2 + k.x * 0.01)) * 2.6;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(34, 6 - bob2, 18, 44, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(43, -4 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbf3e2';
+    ctx.beginPath(); ctx.roundRect(35, -16 - bob2, 16, 6, 3); ctx.fill();
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(50, 14 - bob2); ctx.lineTo(66, 26 + dip); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#9a6c3c';
+    ctx.beginPath(); ctx.roundRect(58, 24 + dip, 17, 15, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,44,26,0.65)'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} BATHS STEAMING · ${k.name}`
+    : `${k.icon} ${k.name} · heating ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, -191.5); // Quiet Labels
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, -204, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, -191); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Glasshouses of the Vale: civilization learns to grow through
+// winter. Six glass domes raise six out-of-season crops — Ember
+// Heartmelon, Pinewood Frostfern, Grove Fernlight, Crystal
+// Prismfruit, Harbor Saltberry and Amber Sungrain. A raised
+// glasshouse is alive: three soil rows sprout under the pane ribs,
+// mist pipes breathe over the leaves, the gardener walks the rows
+// with a watering can and crates wait by the door — faster with
+// glassworks panes to glaze the dome, aqueduct mist to wet the
+// rows and orchard seed stock to sow them, faster still in spring
+// when the first greens fetch the spring premium. E mists the rows
+// to hurry the growing, and harvesting a ripe dome pays coin,
+// stocks the village granary and puts out-of-season greens in
+// every pot: each glasshouse standing makes every cooked meal
+// linger a quarter longer. Gardener families settle by the domes,
+// all six make you Master of the Glasshouses, and both maps pin
+// every glasshouse in its crop colour.
+const GLASSHOUSES = [
+  { id: 'ember-glasshouse',   name: 'Ember Heartmelon Glasshouse',   crop: 'Heartmelon', icon: '🍈', x: 300,  y: 1450, coins: 95,  cost: { timber: 4 },            color: '#e05a3c' },
+  { id: 'pine-glasshouse',    name: 'Pinewood Frostfern Glasshouse', crop: 'Frostfern',  icon: '🌲', x: 750,  y: 300,  coins: 100, cost: { timber: 5 },            color: '#2e7d5b' },
+  { id: 'grove-glasshouse',   name: 'Grove Fernlight Glasshouse',    crop: 'Fernlight',  icon: '🌿', x: 2400, y: 1050, coins: 120, cost: { timber: 4, wheat: 2 },  color: '#6ab83c' },
+  { id: 'crystal-glasshouse', name: 'Crystal Prismfruit Glasshouse', crop: 'Prismfruit', icon: '💎', x: 2850, y: 1550, coins: 185, cost: { timber: 4, crystal: 3 }, color: '#35b5a8' },
+  { id: 'harbor-glasshouse',  name: 'Harbor Saltberry Glasshouse',   crop: 'Saltberry',  icon: '⚓', x: 4000, y: 2300, coins: 150, cost: { timber: 4 },            color: '#2a9db8' },
+  { id: 'amber-glasshouse',   name: 'Amber Sungrain Glasshouse',     crop: 'Sungrain',   icon: '☀️', x: 850,  y: 2550, coins: 145, cost: { timber: 4, wheat: 2 },  color: '#d99a2e' },
+];
+state.glasshouseDefs = GLASSHOUSES; // HUD ledger + both maps' pins
+const glasshouseBuilt = (k) => state.glasshouse.built.includes(k.id);
+// Glassworks panes glaze the dome, aqueduct mist wets the rows and
+// orchard seed stock sows them; spring hurries every sprout.
+function glasshouseBoost() {
+  return (1 + state.glass.built.length * 0.05 + state.aqua.built.length * 0.04 + state.orchard.planted.length * 0.04)
+    * (seasonOf(state.day).id === 'spring' ? 1.3 : 1);
+}
+function glasshouseLabel(k) {
+  const K = state.glasshouse;
+  if (!glasshouseBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.crop} out of season, meals linger longer)`;
+  const f = K.grow[k.id] || 0;
+  if (f >= 1) return `E — harvest the ${k.crop} 🌱 at ${k.name} (crates ${K.crates} · glasshouses ${K.built.length}/6${seasonOf(state.day).id === 'spring' ? ' · spring premium!' : ''})`;
+  const cd = Math.ceil(K.mistAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · growing ${Math.floor(f * 100)}% · next misting in ${cd}s`
+    : `E — mist the rows at ${k.name} 🌱 (hurry the growing · ${Math.floor(f * 100)}%)`;
+}
+function interactGlasshouse(k) {
+  const K = state.glasshouse, p = state.player;
+  if (!glasshouseBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then glaze the first dome for ${k.crop}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.grow[k.id] = 0.25;
+    burst(k.x, k.y - 140, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'glasshouse');
+    toast(`${k.icon} ${k.name} is glazed (${K.built.length}/6)! Rows sown, ${k.crop} sprouting — morale +3, and every cooked meal already lingers longer.`, 5.5);
+    achieve('glasshouse-first', 'First Sprout Under Glass');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of GLASSHOUSES) launchFirework(q.x, q.y - 360);
+      toast('🌱✦ ALL SIX GLASSHOUSES GROWING — heartmelon, frostfern, fernlight, prismfruit, saltberry and sungrain: the vale eats out of season tonight. You are Master of the Glasshouses. +240 coins.', 6.5);
+      achieve('glasshouse-all', 'Master of the Glasshouses');
+    }
+    return;
+  }
+  if ((K.grow[k.id] || 0) >= 1) {
+    const spring = seasonOf(state.day).id === 'spring';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (spring ? 1.4 : 1));
+    K.grow[k.id] = 0.12; K.crates++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    state.village.stock.wheat = (state.village.stock.wheat || 0) + 1;
+    state.festival.morale = clamp(state.festival.morale + 2, 0, 100);
+    burst(k.x, k.y - 160, k.color, 44, 200);
+    sfx('coin'); sfx('bell'); gainXp(10, 'glasshouse-harvest');
+    toast(`${k.icon} Ripe ${k.crop} crated at ${k.name}: +${pay} coins${spring ? ' (spring premium!)' : ''}, morale +2, +1 wheat to the granary · crates ${K.crates}.`, 5);
+    if (K.collects >= 10) achieve('glasshouse-harvest-10', 'Ten Ripe Domes');
+    return;
+  }
+  if (state.elapsed < K.mistAt) {
+    toast(`${k.icon} The rows are still growing — ${Math.floor((K.grow[k.id] || 0) * 100)}%. Glass panes, aqueduct mist, orchard seed and spring sun feed the sprouts.`, 4);
+    sfx('pop'); return;
+  }
+  K.mistAt = state.elapsed + 14; K.misted++;
+  K.grow[k.id] = Math.min(1, (K.grow[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 110, k.color, 30, 160);
+  sfx('pop'); gainXp(4, 'glasshouse-mist');
+  toast(`🌱 Rows misted at ${k.name}: ${k.crop} reaching for the panes — ${Math.floor(K.grow[k.id] * 100)}%.`, 4.5);
+}
+function updateGlasshouses(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.glasshouse, p = state.player;
+  if (!K.built.length) return;
+  const boost = glasshouseBoost();
+  for (const k of GLASSHOUSES) {
+    if (!glasshouseBuilt(k)) continue;
+    const f = K.grow[k.id] || 0;
+    if (f >= 1) continue;
+    K.grow[k.id] = Math.min(1, f + dt / 46 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.grow[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.crop} is ripe at ${k.name} — E to harvest${seasonOf(state.day).id === 'spring' ? ' at the spring premium' : ''}!`, 3.4);
+  }
+}
+function drawGlasshouse(k, time, lit) {
+  const built = glasshouseBuilt(k);
+  const f = state.glasshouse.grow[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  // Long shadow and the glasshouse yard, spilled in the crop's colour.
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(232,244,220,0.55)' : 'rgba(232,244,220,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Seed sacks stacked for the sowing, plot or glasshouse.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 30;
+    ctx.fillStyle = '#c9a86a'; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.roundRect(bx - 12, 32, 24, 16, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(bx, 38, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // Three sown rows waiting for their dome.
+    for (let r = 0; r < 3; r++) {
+      ctx.fillStyle = 'rgba(110,74,44,0.8)';
+      ctx.beginPath(); ctx.roundRect(-120, -34 + r * 26, 240, 13, 6); ctx.fill();
+      ctx.fillStyle = '#7ab84a';
+      for (let i = 0; i < 9; i++) {
+        const sx = -104 + i * 26, sway = Math.sin(time * 2 + i + r * 2) * 1.6;
+        ctx.beginPath(); ctx.ellipse(sx + sway, -40 + r * 26, 4.5, 7, sway * 0.12, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    plotSign(`${k.icon} GLASSHOUSE PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -80, 6, 0, -80, 270);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -80, 270, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(24,20,30,0.28)';
+    ctx.beginPath(); ctx.ellipse(10, 52, 155, 15, 0, 0, Math.PI * 2); ctx.fill();
+    // Three soil rows under the dome: sprouts climb with the growing,
+    // crop fruit colours in as the dome ripens.
+    for (let r = 0; r < 3; r++) {
+      const ry = -18 + r * 26, rw = 240 - r * 18;
+      ctx.fillStyle = '#6e4a2c';
+      ctx.beginPath(); ctx.roundRect(-rw / 2, ry, rw, 15, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(251,243,226,0.25)';
+      ctx.beginPath(); ctx.roundRect(-rw / 2 + 6, ry + 2, rw - 12, 4, 2); ctx.fill();
+      for (let i = 0; i < 8; i++) {
+        const sx = -rw / 2 + 18 + i * ((rw - 36) / 7);
+        const sway = Math.sin(time * 1.9 + i * 1.3 + r * 2.2 + k.x * 0.01) * 2;
+        const hgt = 9 + f * 26;
+        ctx.strokeStyle = '#4a8a34'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, ry + 3);
+        ctx.quadraticCurveTo(sx + sway * 0.5, ry - hgt * 0.6, sx + sway, ry - hgt); ctx.stroke();
+        ctx.lineCap = 'butt';
+        ctx.fillStyle = '#6ab83c';
+        ctx.beginPath(); ctx.ellipse(sx + sway - 6, ry - hgt * 0.72, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(sx + sway + 6, ry - hgt * 0.86, 7, 4, 0.6, 0, Math.PI * 2); ctx.fill();
+        if (f > 0.55) {
+          ctx.fillStyle = k.color; ctx.globalAlpha = 0.45 + f * 0.55;
+          ctx.beginPath(); ctx.arc(sx + sway, ry - hgt - 3, 3 + f * 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    // The glass dome itself: translucent panes, ribs fanning from the
+    // finial, two pane bands — the crop glows through the glass.
+    const dome = ctx.createLinearGradient(0, -158, 0, 44);
+    dome.addColorStop(0, 'rgba(200,240,248,0.58)');
+    dome.addColorStop(0.6, 'rgba(190,236,220,0.34)');
+    dome.addColorStop(1, 'rgba(190,236,220,0.18)');
+    ctx.fillStyle = dome;
+    ctx.beginPath(); ctx.ellipse(0, 44, 152, 202, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,252,250,0.95)'; ctx.lineWidth = 4.2; ctx.stroke();
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.9; ctx.lineWidth = 3.6;
+    for (const t of [-0.92, -0.55, 0, 0.55, 0.92]) {
+      ctx.beginPath();
+      ctx.moveTo(t * 152, 44);
+      ctx.quadraticCurveTo(t * 128, -110, 0, -158);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Sun streak raking down the glass.
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-88, -118); ctx.quadraticCurveTo(-118, -60, -128, -6); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-58, -140); ctx.quadraticCurveTo(-84, -92, -94, -44); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = 'rgba(240,252,250,0.75)'; ctx.lineWidth = 3;
+    for (const [by, brx] of [[-96, 118], [-38, 145]]) {
+      ctx.beginPath(); ctx.ellipse(0, by + 62, brx, 30, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    }
+    // Finial lantern crowning the dome, lit after dusk or when ripe.
+    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-2.5, -176, 5, 20);
+    ctx.fillStyle = lit || ready ? '#ffd98a' : '#f3e2c0';
+    ctx.beginPath(); ctx.roundRect(-11, -198, 22, 26, 8); ctx.fill();
+    ctx.strokeStyle = k.color; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = k.color; ctx.fillRect(-13, -204, 26, 6);
+    // Mist pipes breathing over the rows, droplets drifting down.
+    ctx.strokeStyle = '#7a9a8a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-138, -64); ctx.lineTo(138, -64); ctx.stroke();
+    ctx.lineCap = 'butt';
+    for (let i = 0; i < 7; i++) {
+      const mx = -114 + i * 38;
+      const ph = (time * 0.8 + i * 0.19 + (k.x % 5) * 0.07) % 1;
+      ctx.fillStyle = 'rgba(190,235,250,0.85)';
+      ctx.globalAlpha = 0.75 * (1 - ph);
+      ctx.beginPath(); ctx.arc(mx + Math.sin(ph * 5 + i) * 4, -58 + ph * 52, 2.6 + ph * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Crates stacked by the door, ready for the harvest.
+    for (let i = 0; i < 3; i++) {
+      const cx = 122 + (i % 2) * 30, cy = 30 - Math.floor(i / 2) * 24;
+      ctx.fillStyle = '#9a6c3c';
+      ctx.beginPath(); ctx.roundRect(cx, cy, 27, 21, 3); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,44,26,0.65)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = k.color;
+      ctx.beginPath(); ctx.arc(cx + 13, cy + 8, 4.4, 0, Math.PI * 2); ctx.fill();
+    }
+    // Lantern posts at the yard corners, lit after dusk.
+    for (const lx of [-168, 168]) {
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(lx - 3, -64, 6, 104);
+      ctx.fillStyle = lit || ready ? '#ffd98a' : '#f3e2c0';
+      ctx.beginPath(); ctx.roundRect(lx - 10, -88, 20, 26, 7); ctx.fill();
+      ctx.strokeStyle = k.color; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = k.color; ctx.fillRect(lx - 12, -94, 24, 6);
+    }
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, 0, -228);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('🌱', 0, -258 + Math.sin(time * 3) * 3);
+    }
+    // The gardener walking the rows with a watering can.
+    const dip = Math.sin(time * 2 + k.x * 0.01) * 5;
+    const bob2 = Math.abs(Math.sin(time * 2 + k.x * 0.01)) * 2.6;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(-104, 8 - bob2, 18, 42, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(-95, -2 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8d9a8';
+    ctx.beginPath(); ctx.ellipse(-95, -10 - bob2, 13, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-88, 16 - bob2); ctx.lineTo(-72, 28 + dip); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#5a8a9a';
+    ctx.beginPath(); ctx.roundRect(-76, 26 + dip, 17, 14, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,230,240,0.9)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(-60, 30 + dip);
+    ctx.quadraticCurveTo(-52, 38 + dip, -54, 46); ctx.stroke();
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} CROP RIPE · ${k.name}`
+    : `${k.icon} ${k.name} · growing ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, -291.5); // Quiet Labels
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, -304, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, -291); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Smokehouses of the Vale: civilization learns to keep the catch.
+// Six smokehouses cure six fish — Ember Minnow, Pine Perch, Star
+// Trout, Crystal Guppy, Harbor Herring and Amber Carp — over slow
+// wood smoke: racks of fish darken as they cure, chimney smoke
+// curls without pause and barrels wait by the door. Sawmill chips,
+// fleet salt and kiln brick feed the cure, winter hurries it and a
+// crate sold then pays the winter premium. E stokes the smoke to
+// hurry the curing, and every smokehouse standing teaches the
+// bearer the water: the fishing bite window widens per house.
+// Smoker families settle by the racks, all six make you Master of
+// the Smoke, and both maps pin every smokehouse in its fish colour.
+const SMOKEHOUSES = [
+  { id: 'ember-smoke',   name: 'Ember Minnow Smokehouse',   fish: 'Ember Minnow',   icon: '🔥', x: 550,  y: 1800, coins: 90,  cost: { timber: 4 },            color: '#e05a3c' },
+  { id: 'pine-smoke',    name: 'Pinewood Perch Smokehouse', fish: 'Pine Perch',     icon: '🌲', x: 300,  y: 950,  coins: 95,  cost: { timber: 5 },            color: '#2e7d5b' },
+  { id: 'star-smoke',    name: 'Starfall Trout Smokehouse', fish: 'Star Trout',     icon: '⭐', x: 1700, y: 300,  coins: 130, cost: { timber: 4, crystal: 2 }, color: '#7a6fd0' },
+  { id: 'crystal-smoke', name: 'Crystal Guppy Smokehouse',  fish: 'Crystal Guppy',  icon: '💎', x: 3750, y: 300,  coins: 170, cost: { timber: 4, crystal: 3 }, color: '#35b5a8' },
+  { id: 'harbor-smoke',  name: 'Harbor Herring Smokehouse', fish: 'Harbor Herring', icon: '⚓', x: 2900, y: 2300, coins: 140, cost: { timber: 4 },            color: '#2a9db8' },
+  { id: 'amber-smoke',   name: 'Amber Carp Smokehouse',     fish: 'Amber Carp',     icon: '☀️', x: 1600, y: 2900, coins: 135, cost: { timber: 4, wheat: 2 },  color: '#d99a2e' },
+];
+state.smokeDefs = SMOKEHOUSES; // HUD ledger + both maps' pins
+const smokeBuilt = (k) => state.smoke.built.includes(k.id);
+// Sawmill chips, fleet salt and kiln brick feed the cure;
+// winter cold hurries every rack.
+function smokeBoost() {
+  return (1 + state.saw.built.length * 0.05 + state.fleet.built.length * 0.04 + state.kiln.built.length * 0.04)
+    * (seasonOf(state.day).id === 'winter' ? 1.3 : 1);
+}
+function smokeLabel(k) {
+  const K = state.smoke;
+  if (!smokeBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.fish} cured, wider fishing bite)`;
+  const f = K.cure[k.id] || 0;
+  if (f >= 1) return `E — sell the smoked ${k.fish} 🐟 at ${k.name} (crates ${K.crates} · smokehouses ${K.built.length}/6${seasonOf(state.day).id === 'winter' ? ' · winter premium!' : ''})`;
+  const cd = Math.ceil(K.stokeAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · curing ${Math.floor(f * 100)}% · next stoking in ${cd}s`
+    : `E — stoke the smoke at ${k.name} 🐟 (hurry the cure · ${Math.floor(f * 100)}%)`;
+}
+function interactSmoke(k) {
+  const K = state.smoke, p = state.player;
+  if (!smokeBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then light the first smoke for ${k.fish}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.cure[k.id] = 0.25;
+    burst(k.x, k.y - 140, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'smokehouse');
+    toast(`${k.icon} ${k.name} is smoking (${K.built.length}/6)! Racks hung with ${k.fish} — morale +3, and your fishing bite already widens.`, 5.5);
+    achieve('smoke-first', 'First Smoke on the Racks');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of SMOKEHOUSES) launchFirework(q.x, q.y - 360);
+      toast('🐟✦ ALL SIX SMOKEHOUSES CURING — minnow, perch, trout, guppy, herring and carp: the vale keeps its catch through any winter. You are Master of the Smoke. +240 coins.', 6.5);
+      achieve('smoke-all', 'Master of the Smoke');
+    }
+    return;
+  }
+  if ((K.cure[k.id] || 0) >= 1) {
+    const winter = seasonOf(state.day).id === 'winter';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (winter ? 1.4 : 1));
+    K.cure[k.id] = 0.12; K.crates++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay; p.fish += 2;
+    state.festival.morale = clamp(state.festival.morale + 2, 0, 100);
+    burst(k.x, k.y - 160, k.color, 44, 200);
+    sfx('coin'); sfx('bell'); gainXp(10, 'smokehouse-sell');
+    toast(`${k.icon} Smoked ${k.fish} crated at ${k.name}: +${pay} coins${winter ? ' (winter premium!)' : ''}, morale +2, +2 fish for the road · crates ${K.crates}.`, 5);
+    if (K.collects >= 10) achieve('smoke-sell-10', 'Ten Crates of Smoke');
+    return;
+  }
+  if (state.elapsed < K.stokeAt) {
+    toast(`${k.icon} The racks are still curing — ${Math.floor((K.cure[k.id] || 0) * 100)}%. Sawmill chips, fleet salt, kiln brick and winter cold feed the smoke.`, 4);
+    sfx('pop'); return;
+  }
+  K.stokeAt = state.elapsed + 14; K.stoked++;
+  K.cure[k.id] = Math.min(1, (K.cure[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 110, k.color, 30, 160);
+  sfx('pop'); gainXp(4, 'smokehouse-stoke');
+  toast(`🐟 Smoke stoked at ${k.name}: ${k.fish} darkening on the racks — ${Math.floor(K.cure[k.id] * 100)}%.`, 4.5);
+}
+function updateSmokehouses(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.smoke, p = state.player;
+  if (!K.built.length) return;
+  const boost = smokeBoost();
+  for (const k of SMOKEHOUSES) {
+    if (!smokeBuilt(k)) continue;
+    const f = K.cure[k.id] || 0;
+    if (f >= 1) continue;
+    K.cure[k.id] = Math.min(1, f + dt / 46 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.cure[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.fish} is cured at ${k.name} — E to sell${seasonOf(state.day).id === 'winter' ? ' at the winter premium' : ''}!`, 3.4);
+  }
+}
+function drawSmoke(k, time, lit) {
+  const built = smokeBuilt(k);
+  const f = state.smoke.cure[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(243,232,216,0.55)' : 'rgba(243,232,216,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Salt sacks stacked for the cure, plot or smokehouse.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 30;
+    ctx.fillStyle = '#e8e2d4'; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.roundRect(bx - 12, 32, 24, 16, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(bx, 38, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // Empty racks waiting for their smoke.
+    for (let r = 0; r < 3; r++) {
+      ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-120, -30 + r * 26); ctx.lineTo(120, -30 + r * 26); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    plotSign(`${k.icon} SMOKEHOUSE PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -80, 6, 0, -80, 270);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -80, 270, 0, Math.PI * 2); ctx.fill();
+    }
+    // The smoke hut: plank walls, steep roof, tall chimney.
+    ctx.fillStyle = 'rgba(24,20,30,0.28)';
+    ctx.beginPath(); ctx.ellipse(10, 52, 155, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a5f3c';
+    ctx.beginPath(); ctx.roundRect(-118, -92, 236, 136, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,44,26,0.55)'; ctx.lineWidth = 2;
+    for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-118 + i * 39, -92); ctx.lineTo(-118 + i * 39, 44); ctx.stroke(); }
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.moveTo(-138, -88); ctx.lineTo(0, -168); ctx.lineTo(138, -88); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.moveTo(-138, -88); ctx.lineTo(0, -168); ctx.lineTo(0, -88); ctx.closePath(); ctx.fill();
+    // Chimney with smoke curls rising and drifting.
+    ctx.fillStyle = '#6a4a34'; ctx.fillRect(64, -196, 30, 62);
+    ctx.fillStyle = '#54402e'; ctx.fillRect(58, -204, 42, 12);
+    for (let i = 0; i < 6; i++) {
+      const ph = (time * 0.32 + i / 6 + (k.x % 7) * 0.05) % 1;
+      ctx.fillStyle = 'rgba(226,222,216,0.85)';
+      ctx.globalAlpha = 0.55 * (1 - ph);
+      ctx.beginPath(); ctx.arc(79 + ph * 64 + Math.sin(ph * 7 + i) * 7, -212 - ph * 96, 9 + ph * 22, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Door glow and window.
+    ctx.fillStyle = lit || ready ? '#ffd98a' : '#4a3424';
+    ctx.beginPath(); ctx.roundRect(-26, -34, 52, 78, 8); ctx.fill();
+    ctx.strokeStyle = '#54402e'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = lit ? '#ffe9b0' : '#bfe0ea';
+    ctx.beginPath(); ctx.roundRect(-92, -62, 34, 34, 6); ctx.fill();
+    ctx.strokeStyle = '#54402e'; ctx.lineWidth = 2.4; ctx.stroke();
+    // Racks of fish either side: bodies darken as the cure deepens.
+    for (const side of [-1, 1]) {
+      const rx = side * 152;
+      ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rx - 34, 46); ctx.lineTo(rx - 34, -72); ctx.moveTo(rx + 34, 46); ctx.lineTo(rx + 34, -72);
+      ctx.moveTo(rx - 40, -66); ctx.lineTo(rx + 40, -66); ctx.moveTo(rx - 40, -18); ctx.lineTo(rx + 40, -18); ctx.stroke();
+      ctx.lineCap = 'butt';
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) {
+        const fx = rx - 24 + i * 24, fy = -52 + r * 48 + Math.sin(time * 1.7 + i + r * 2 + side) * 1.6;
+        ctx.fillStyle = f > 0.66 ? '#8a5a34' : f > 0.33 ? '#b08a5a' : '#c9b8a0';
+        ctx.beginPath(); ctx.ellipse(fx, fy, 7, 17, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(fx, fy - 16); ctx.lineTo(fx - 7, fy - 27); ctx.lineTo(fx + 7, fy - 27); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = k.color;
+        ctx.beginPath(); ctx.arc(fx, fy + 8, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // Barrels by the door, ready for the crate sale.
+    for (let i = 0; i < 3; i++) {
+      const bx = 96 + (i % 2) * 32, by = 22 - Math.floor(i / 2) * 26;
+      ctx.fillStyle = '#9a6c3c';
+      ctx.beginPath(); ctx.roundRect(bx, by, 28, 24, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,44,26,0.65)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx, by + 7); ctx.lineTo(bx + 28, by + 7); ctx.moveTo(bx, by + 17); ctx.lineTo(bx + 28, by + 17); ctx.stroke();
+    }
+    // Lantern posts at the yard corners, lit after dusk.
+    for (const lx of [-182, 182]) {
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(lx - 3, -64, 6, 104);
+      ctx.fillStyle = lit || ready ? '#ffd98a' : '#f3e2c0';
+      ctx.beginPath(); ctx.roundRect(lx - 10, -88, 20, 26, 7); ctx.fill();
+      ctx.strokeStyle = k.color; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = k.color; ctx.fillRect(lx - 12, -94, 24, 6);
+    }
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, 0, -196);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('🐟', 0, -226 + Math.sin(time * 3) * 3);
+    }
+    // The smoker tending the racks with a hook.
+    const dip = Math.sin(time * 2 + k.x * 0.01) * 5;
+    const bob2 = Math.abs(Math.sin(time * 2 + k.x * 0.01)) * 2.6;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(-104, 8 - bob2, 18, 42, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(-95, -2 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#54402e';
+    ctx.beginPath(); ctx.ellipse(-95, -10 - bob2, 13, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-88, 16 - bob2); ctx.lineTo(-72, 28 + dip); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} CURED · ${k.name}`
+    : `${k.icon} ${k.name} · curing ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, -259.5); // Quiet Labels
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, -272, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, -259); ctx.globalAlpha = 1;
   ctx.restore();
 }
 
@@ -7149,7 +8087,7 @@ function drawColossus(time, lit) {
   const label = `🏮 TALLOW · THE WALKING LANTERN → ${colossusNextStop().name}`;
   ctx.font = '800 14px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, C.x, (C.y - 560 - bob) + 14); // Quiet Labels
   ctx.fillStyle = 'rgba(24,18,16,0.74)';
   ctx.beginPath(); ctx.roundRect(C.x - lw / 2, C.y - 560 - bob, lw, 28, 9); ctx.fill();
   ctx.fillStyle = '#ffd873'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -7279,11 +8217,54 @@ function advanceQuest(dialogName, dialogText) {
     advanceQuest('Astrologer Nia', 'Five shards already gathered — the lens will sing again. Mira has loaded the wind cart in the village for Mist Harbor. Ride!');
   }
 }
+// VFX language (five rules, kept honest in code): gameplay first — every
+// telegraph edge sits exactly on its real hit area, flat on the ground;
+// value and colour build the focus — danger is the brightest, most
+// saturated thing on screen, never 0% or 100% lightness/saturation;
+// shape language — one clean silhouette, one clear direction, no noise;
+// timing — anticipation, burst, dissipate, residue capped so effects
+// never bury the next decision; tiers — basic < skill < ultimate in
+// size, edge weight and particle count, so power reads before numbers.
+const VFX = {
+  danger: 'hsl(4, 72%, 52%)', dangerSoft: 'hsla(4, 72%, 52%, 0.20)',
+  skill: 'hsl(28, 80%, 55%)', basic: 'hsl(45, 70%, 60%)',
+  groundSquash: 0.42, // world circle -> ground ellipse, same squash everywhere
+  residueCap: 0.9, particleCap: 420,
+  tiers: { basic: { edge: 3, fill: 0.10 }, skill: { edge: 4.5, fill: 0.16 }, ult: { edge: 7, fill: 0.24 } },
+};
+function drawGroundTelegraph(ctx, x, y, radius, progress, tier = 'skill') {
+  // Flat on the ground, edge exactly on the hit radius; fill sweeps in
+  // with the windup so the burst frame is readable before it lands.
+  const t = VFX.tiers[tier], ry = radius * VFX.groundSquash;
+  ctx.save();
+  ctx.fillStyle = VFX.dangerSoft; ctx.globalAlpha = 0.45 + progress * 0.55;
+  ctx.beginPath(); ctx.ellipse(x, y, radius, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1; ctx.strokeStyle = VFX.danger; ctx.lineWidth = t.edge;
+  ctx.beginPath(); ctx.ellipse(x, y, radius, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'hsla(40, 85%, 72%, 0.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, y, radius * progress, ry * progress, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+function drawChargeLane(ctx, x, y, angle, length, width, progress, tier = 'skill') {
+  // Directional lane: width is twice the contact radius, aim locked at
+  // windup start and honoured on release — the shape never lies.
+  const t = VFX.tiers[tier], hw = width / 2;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(1, VFX.groundSquash + 0.35);
+  ctx.fillStyle = VFX.dangerSoft; ctx.globalAlpha = 0.5 + progress * 0.5;
+  ctx.beginPath(); ctx.roundRect(0, -hw, length, width, hw); ctx.fill();
+  ctx.globalAlpha = 1; ctx.strokeStyle = VFX.danger; ctx.lineWidth = t.edge;
+  ctx.beginPath(); ctx.roundRect(0, -hw, length, width, hw); ctx.stroke();
+  ctx.strokeStyle = 'hsla(40, 85%, 72%, 0.95)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 1; i <= 3; i++) { const cx = length * (0.3 + i * 0.2) * progress; ctx.beginPath(); ctx.moveTo(cx - 14, -hw * 0.45); ctx.lineTo(cx + 6, 0); ctx.lineTo(cx - 14, hw * 0.45); ctx.stroke(); }
+  ctx.restore();
+}
 function burst(x, y, color, n = 16, speed = 130) {
   for (let i = 0; i < n; i++) {
     const a = rng() * Math.PI * 2, v = speed * (0.3 + rng() * 0.9);
-    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.7 + rng() * 0.6, max: 1.2, color, size: 2.5 + rng() * 3.5, grav: 190 });
+    const life = Math.min(VFX.residueCap, 0.45 + rng() * 0.45); // residue cap: dissipate, never linger
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life, max: life, color, size: 2.5 + rng() * 3.5, grav: 190 });
   }
+  if (particles.length > VFX.particleCap) particles.splice(0, particles.length - VFX.particleCap);
 }
 function launchFirework(x, y) {
   const colors = ['#ffd873', '#ff9db0', '#9fd8ff', '#b8f0c0', '#e8b8ff'];
@@ -7424,6 +8405,10 @@ function nearestInteract() {
   for (const k of DYE_WORKS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'dye', dye: k, label: dyeLabel(k) };
   for (const k of CHANDLERIES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'chandle', chandle: k, label: chandleLabel(k) };
   for (const k of TANNERIES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'tan', tan: k, label: tanLabel(k) };
+  for (const k of BREWERIES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'brew', brew: k, label: brewLabel(k) };
+  for (const k of BATHHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'bath', bath: k, label: bathLabel(k) };
+  for (const k of GLASSHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'glasshouse', glasshouse: k, label: glasshouseLabel(k) };
+  for (const k of SMOKEHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'smoke', smoke: k, label: smokeLabel(k) };
   for (const h of HEARTSTONES) if (dist(p.x, p.y, h.x, h.y) < 170) return { kind: 'heart', heart: h, label: heartLabel(h) };
   for (const l of CABLEWAYS) {
     if (dist(p.x, p.y, l.ax, l.ay) < 135) return { kind: 'cable', line: l, end: 'a', label: cableLabel(l, 'a') };
@@ -7936,7 +8921,7 @@ function doInteract(it) {
   } else if (it.kind === 'surface') {
     surfaceDive(false);
   } else if (it.kind === 'fish') {
-    state.fishing = { t: 0, center: 0.3 + rng() * 0.45, width: Math.max(0.08, (state.weather === 'rain' ? 0.24 : 0.16) + seasonOf(state.day).fish + meteoFishBonus()) };
+    state.fishing = { t: 0, center: 0.3 + rng() * 0.45, width: Math.max(0.08, (state.weather === 'rain' ? 0.24 : 0.16) + seasonOf(state.day).fish + meteoFishBonus() + state.smoke.built.length * 0.015) }; // smokehouses teach the water
     sfx('pop'); toast('Line cast… press Space when the marker crosses the green!', 2.6);
   } else if (it.kind === 'forge') {
     if (!state.village.built.includes('smithy')) { toast('⚒ The anvil is cold — build the Lantern Smithy (80c) and the forge fires up.', 3.4); return; }
@@ -7961,7 +8946,8 @@ function doInteract(it) {
       toast(`Cooking ${r.icon} ${r.name} needs ${costText(r.cost)} — harvest fields and gather across the vale. Q for another recipe.`, 4); return;
     }
     payCost(r.cost);
-    state.meal = { id: r.id, name: r.name, icon: r.icon, buff: r.buff, t: r.dur, total: r.dur };
+    const mealDur = Math.round(r.dur * (1 + state.glasshouse.built.length * 0.25)); // out-of-season greens: every glasshouse makes the meal linger a quarter longer
+    state.meal = { id: r.id, name: r.name, icon: r.icon, buff: r.buff, t: mealDur, total: mealDur };
     p.hp = Math.min(p.maxHp, p.hp + r.heal);
     state.crafted++;
     if (!state.cooked.includes(r.id)) state.cooked.push(r.id);
@@ -8136,6 +9122,14 @@ function doInteract(it) {
     interactChandle(it.chandle);
   } else if (it.kind === 'tan') {
     interactTan(it.tan);
+  } else if (it.kind === 'brew') {
+    interactBrew(it.brew);
+  } else if (it.kind === 'bath') {
+    interactBath(it.bath);
+  } else if (it.kind === 'glasshouse') {
+    interactGlasshouse(it.glasshouse);
+  } else if (it.kind === 'smoke') {
+    interactSmoke(it.smoke);
   } else if (it.kind === 'colossus' || it.kind === 'colossus-off') {
     interactColossus();
   } else if (it.kind === 'heart') {
@@ -8310,7 +9304,7 @@ function updateMobs(dt) {
     let nx = m.x, ny = m.y;
     if (m.windup > 0) {
       m.windup -= dt;
-      if (m.windup <= 0 && d > 1) { m.vx = (p.x - m.x) / d * (m.skill === 'slam' ? 0 : 520); m.vy = (p.y - m.y) / d * (m.skill === 'slam' ? 0 : 520); if (m.skill === 'slam') { burst(m.x, m.y - 20, '#d8c8a8', 30, 220); if (d < 150 && p.hurtCd <= 0 && !perfectDodge(m.name)) { p.hp--; p.hurtCd = 1.1; sfx('hurt'); toast(`${m.name} slam! (${Math.max(0, p.hp)} hearts)`, 2); if (p.hp <= 0) recoverAtVillage('The beasts of the vale are strong. Rest, then hunt again.'); } } }
+      if (m.windup <= 0 && d > 1) { const ax = m.aimX ?? (p.x - m.x) / d, ay = m.aimY ?? (p.y - m.y) / d; m.vx = ax * (m.skill === 'slam' ? 0 : 520); m.vy = ay * (m.skill === 'slam' ? 0 : 520); if (m.skill === 'slam') { burst(m.x, m.y - 20, '#d8c8a8', 30, 220); if (d < 150 && p.hurtCd <= 0 && !perfectDodge(m.name)) { p.hp--; p.hurtCd = 1.1; sfx('hurt'); toast(`${m.name} slam! (${Math.max(0, p.hp)} hearts)`, 2); if (p.hp <= 0) recoverAtVillage('The beasts of the vale are strong. Rest, then hunt again.'); } } }
     } else if (Math.abs(m.vx) > 30 || Math.abs(m.vy) > 30) {
       nx += m.vx * dt; ny += m.vy * dt; m.vx *= 0.86; m.vy *= 0.86;
     } else if (m.siege && d >= 150) {
@@ -8318,7 +9312,7 @@ function updateMobs(dt) {
       nx += (HEARTHFIRE.x - m.x) / hd * m.speed * 0.82 * dt;
       ny += (HEARTHFIRE.y - m.y) / hd * m.speed * 0.82 * dt;
     } else if (d < 430 && d > 70) { const sf = breathId === 'rest' ? 0.45 : 1; nx += (p.x - m.x) / d * m.speed * sf * dt; ny += (p.y - m.y) / d * m.speed * sf * dt; } // pulse settle: staggered
-    if (d > 130 && d < 340 && m.skillCd <= 0 && !state.balloon.boarded && !state.dragon.riding) { m.windup = 0.55; m.skillCd = 3.4; }
+    if (d > 130 && d < 340 && m.skillCd <= 0 && !state.balloon.boarded && !state.dragon.riding) { m.windup = 0.55; m.skillCd = 3.4; m.aimX = (p.x - m.x) / d; m.aimY = (p.y - m.y) / d; } // aim locks now; the lane drawn is the lane travelled
     if (!isWater(nx, m.y)) m.x = nx;
     if (!isWater(m.x, ny)) m.y = ny;
     if (d < 66 && p.hurtCd <= 0 && !state.balloon.boarded && !state.dragon.riding && !state.trainRiding && !state.colossus.riding && !state.dive.active && !perfectDodge(m.name)) {
@@ -8362,8 +9356,11 @@ function drawMob(ctx, m, time) {
     ctx.beginPath(); ctx.ellipse(0, -26, 38, 30, 0, 0, Math.PI * 2); ctx.fill();
   }
   if (m.windup > 0) {
-    ctx.strokeStyle = 'rgba(255,58,74,0.8)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 14 + bob, 58 - m.windup * 40, 18 - m.windup * 10, 0, 0, Math.PI * 2); ctx.stroke();
+    // Ground truth: slam edge = its 150 hit radius; lane width = twice
+    // the 66 contact radius, aimed where the beast will actually go.
+    const prog = clamp(1 - m.windup / 0.55, 0, 1);
+    if (m.skill === 'slam') drawGroundTelegraph(ctx, 0, 14 + bob, 150, prog, 'skill');
+    else if (m.aimX !== undefined) drawChargeLane(ctx, 0, 14 + bob, Math.atan2(m.aimY, m.aimX), 330, 132, prog, 'basic');
   }
   // HP bar + name: every beast shows its health.
   ctx.fillStyle = 'rgba(16,24,20,0.72)'; ctx.beginPath(); ctx.roundRect(-42, -122, 84, 26, 7); ctx.fill();
@@ -8386,13 +9383,13 @@ function updateElites(dt) {
       // Telegraph: rooted, shaking, red ring collapsing — then it charges.
       e.windup -= dt;
       nx += (rng() - 0.5) * 130 * dt; ny += (rng() - 0.5) * 130 * dt;
-      if (e.windup <= 0 && d > 1) { e.chargeT = 0.55; e.chargeVx = (p.x - e.x) / d * 560; e.chargeVy = (p.y - e.y) / d * 560; sfx('swing'); }
+      if (e.windup <= 0 && d > 1) { e.chargeT = 0.55; e.chargeVx = (e.aimX ?? (p.x - e.x) / d) * 560; e.chargeVy = (e.aimY ?? (p.y - e.y) / d) * 560; sfx('swing'); }
     } else if (e.chargeT > 0) {
       e.chargeT -= dt;
       nx += e.chargeVx * dt; ny += e.chargeVy * dt;
       if (rng() < dt * 30) particles.push({ x: e.x, y: e.y - 40, vx: -e.chargeVx * 0.15, vy: -20, life: 0.45, max: 0.45, color: 'rgba(190,120,255,0.8)', size: 5, grav: 0 });
     } else if (d < 300 && d > 130 && e.chargeCd <= 0 && !state.boat.boarded) {
-      e.windup = 0.7; e.chargeCd = 4.2;
+      e.windup = 0.7; e.chargeCd = 4.2; e.aimX = (p.x - e.x) / d; e.aimY = (p.y - e.y) / d; // lane drawn = lane charged
     } else if (d < 520 && d > 74) { nx += (p.x - e.x) / d * 118 * dt; ny += (p.y - e.y) / d * 118 * dt; }
     else if (d >= 520) { nx += (e.homeX - e.x) * dt * 0.4; ny += (e.homeY - e.y) * dt * 0.4; }
     if (!isWater(nx, e.y)) e.x = nx;
@@ -8531,6 +9528,10 @@ function update(dt, time) {
   updateDyeWorks(dt);
   updateChandleries(dt);
   updateTanneries(dt);
+  updateBreweries(dt);
+  updateBathhouses(dt);
+  updateGlasshouses(dt);
+  updateSmokehouses(dt);
   updateColossus(dt);
   updateResonance(dt);
   updateTide(dt);
@@ -8560,7 +9561,7 @@ function update(dt, time) {
     const cap = 12 + BUILDINGS.filter((b) => v.built.includes(b.id)).reduce((a, b) => a + b.pop, 0)
       + v.built.length * 8 + OUTPOSTS.filter(outpostFounded).reduce((a, o) => a + o.pop, 0)
       + WONDERS.filter((w) => wonderBuilt(w.id)).reduce((a, w) => a + w.pop, 0)
-      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families
+      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families
     v.growthT += dt;
     if (v.growthT > (v.built.includes('school') ? 16 : 26) * (wonderBuilt('gardens') ? 0.65 : 1) * (1 - state.festival.morale / 400) * sawPlankFactor()) {
       v.growthT = 0;
@@ -8687,7 +9688,7 @@ function update(dt, time) {
     }
     const wantSprint = !dodging && input.sprinting() && p.stamina > 0.02 && (axis.x || axis.y);
     if (wantSprint) p.stamina = Math.max(0, p.stamina - dt * 0.32);
-    else if (!dodging) p.stamina = Math.min(1, p.stamina + dt * 0.22);
+    else if (!dodging) p.stamina = Math.min(1, p.stamina + dt * 0.22 * (1 + state.brew.built.length * 0.12)); // vale brew in the flask: stamina returns faster per brewery
     let speed = state.dive.active ? (wantSprint ? 305 : 215) : state.dragon.riding ? (wantSprint ? 980 : 780) * (1 + Math.min(0.15, state.dragon.bond * 0.01)) : state.balloon.boarded ? (state.village.built.includes('works') ? 720 : 560) * (hasTech('skytrade') ? 1.15 : 1) : state.boat.boarded ? 350 : wantSprint ? 405 : 245;
     if (state.cart.mounted) speed = (onRoad(p.x, p.y) ? 700 : 470) * (hasTech('carto') ? 1.25 : 1);
     if (!state.cart.mounted && !state.horse.mounted && !state.boat.boarded && !state.balloon.boarded && !state.dragon.riding) speed *= formSpeedMult();
@@ -8763,6 +9764,7 @@ function update(dt, time) {
       p.swing = 1; p.swingCd = state.dragon.riding ? 0.55 : 0.38; sfx('swing');
       const reach = state.dragon.riding ? 2.7 : 1;
       const grade = pulseGrade();
+      p.swingTier = grade.id === 'perfect' ? 'ult' : grade.id === 'good' ? 'skill' : 'basic'; // power tier reads in the arc
       const ambush = breathPhase().id === 'hold';
       const hit = damageFormula(swordDamage() + (state.dragon.riding ? 1 : 0), grade, ambush);
       const dmg = hit.dmg;
@@ -9050,20 +10052,121 @@ function dayTint() {
 function isNight() { return state.timeOfDay < 0.27 || state.timeOfDay > 0.82; }
 
 
-// Quiet Labels: a vale with sixty living systems cannot shout sixty name
+// Quiet Labels: a vale with sixty-two living systems cannot shout sixty-two name
 // pills at once. A label earns its ink by distance — survey plots speak
 // only when you are near enough to build, working places fade past a
 // meadow, and anything READY keeps its voice across the whole vale.
-function labelFade(label) {
+// One Label, One Place: labels also claim screen space for the frame.
+// Eight voices a frame, no more: a pill that would land on one already
+// speaking — or under the HUD towers, quest banner, minimap or control
+// bar, where it could never be read anyway — stays silent this frame
+// instead of whispering through. READY outranks the budget, plots yield
+// first, and the hero, road and next landmark read first at any size.
+const labelCells = []; // screen cells claimed this frame, reset in render
+const signCells = []; // plot-sign rects claimed this frame, reset in render
+const LABEL_BUDGET = 8;
+function labelFade(label, dx = 0, dy = -138) {
   const cam = state.labelCam; if (!cam) return 1;
-  if (/READY|RIPE|FULL|★/.test(label)) return 1;
   const m = ctx.getTransform();
-  const sx = m.e / DPR, sy = m.f / DPR;
+  // True centre: every call site passes its pill's own centre in local
+  // coords. The old code read only the transform origin, so systems
+  // drawing at absolute world coords (caravans, craters, the Express)
+  // claimed a rectangle near the camera corner while their real pill
+  // stacked over a neighbour across the meadow — and pills floating
+  // 200-450 units over their anchor were judged 138 up, wherever that
+  // happened to land. Now the rectangle claimed is the pill drawn.
+  const sx = (m.e + m.a * dx + m.c * dy) / DPR;
+  const sy = (m.f + m.b * dx + m.d * dy) / DPR;
+  const ready = /READY|RIPE|FULL|★/.test(label);
+  const plot = /— plot|PLOT|survey/.test(label);
   const px = (state.player.x - cam.camX) * cam.zoom + W / 2;
   const py = (state.player.y - cam.camY) * cam.zoom + H / 2;
-  const d = Math.hypot(sx - px, sy - py) / cam.zoom;
-  const [near, far] = /— plot|PLOT|survey/.test(label) ? [170, 300] : [300, 520];
-  return clamp((far - d) / (far - near), 0, 1);
+  // Distance is to the place, not to its floating pill: a landmark
+  // pill 414 units over its base must still speak when you stand at
+  // the door, so the vertical leg is capped at a typical float.
+  const d = Math.hypot(sx - px, clamp(sy - py, -180 * cam.zoom, 180 * cam.zoom)) / cam.zoom;
+  const [near, far] = plot ? [130, 240] : [240, 420];
+  const alpha = ready ? 1 : clamp((far - d) / (far - near), 0, 1);
+  // Readable or absent: a pill at 10% alpha is not information, it is
+  // ghost ink stacking over its neighbours in every crowded hub shot.
+  // Below a third strength the label stays silent and claims nothing.
+  if (alpha < 0.32) return 0;
+  // Judge Frame: a pill is a rectangle, not a point. Its centre can sit
+  // in open meadow while a wide label's shoulder slides under the left
+  // tower or off the screen edge, where it reads as clutter at any
+  // size. True Rectangles: measure the words themselves (every call
+  // site sets its 12px font before asking) at the transform's real
+  // scale, and claim that exact rect — the old fixed 280px centre
+  // distance let two 400px labels overlap by half their width, and
+  // READY labels drew straight over whatever was already speaking.
+  const scale = Math.abs(m.a) / DPR || cam.zoom;
+  const pillW = (ctx.measureText(label).width + 18) * scale;
+  const pillL = sx - pillW / 2, pillR = sx + pillW / 2;
+  const pillY = sy; // the pill's true centre, passed by the call site
+  const pillT = pillY - 13 * scale, pillB = pillY + 13 * scale;
+  if (pillL < 6 || pillR > W - 6 || pillY < 30 || pillY > H - 66) return 0;
+  if ((pillL < 304 && pillY < 438) || (pillY < 140 && pillR > W / 2 - 300 && pillL < W / 2 + 300)
+    || (pillR > W - 286 && pillY < 368)) return 0; // minimap, zone pill, combo card
+  if (!ready && labelCells.length >= LABEL_BUDGET) return 0;
+  const prio = ready ? 3 : plot ? 0 : 1;
+  const hits = (c) => pillL < c.r + 6 && pillR > c.l - 6 && pillT < c.b + 6 && pillB > c.t - 6;
+  for (const c of labelCells) {
+    // First claim wins; only READY may speak over a survey plot, never
+    // over a working place or another READY — overlap is overlap.
+    if (hits(c) && !(ready && c.prio === 0)) return 0;
+  }
+  for (const c of signCells) if (hits(c)) return 0; // pill vs plot sign
+  labelCells.push({ l: pillL, r: pillR, t: pillT, b: pillB, prio });
+  return alpha;
+}
+
+// Survey stakes, not billboards: an unbuilt plot used to shout with a
+// 244px beige board — wider than its own words — at any distance, under
+// the HUD, off the frame edge and over its neighbours, while its name
+// pill said the same thing again overhead. Now the stake obeys the same
+// discipline as the pills: far off it is only a small round icon disc
+// fading with distance, the fitted name board opens only when you are
+// near enough to build, and a sign whose rectangle would touch a HUD
+// dead zone, the frame edge or a sign already standing stays silent —
+// the dashed yard and the pill above still mark the plot.
+function plotSign(label, cx, cy) {
+  const cam = state.labelCam; if (!cam) return;
+  const m = ctx.getTransform();
+  const sx = (m.e + m.a * cx) / DPR, sy = (m.f + m.d * cy) / DPR;
+  const wx = cam.camX + (sx - W / 2) / cam.zoom;
+  const wy = cam.camY + (sy - H / 2) / cam.zoom;
+  const d = Math.hypot(wx - state.player.x, wy - state.player.y);
+  const alpha = clamp((380 - d) / 180, 0, 1); // full inside 200, gone by 380
+  if (alpha <= 0.03) return;
+  const named = d < 215; // name board only within building reach
+  ctx.font = '800 12.5px system-ui, sans-serif';
+  const bw = named ? ctx.measureText(label).width + 26 : 38;
+  const halfW = bw / 2 * cam.zoom, halfH = 17 * cam.zoom;
+  const L = sx - halfW, R = sx + halfW, T = sy - halfH, B = sy + halfH;
+  if (L < 6 || R > W - 6 || T < 8 || B > H - 60) return; // edge / control bar
+  if ((L < 304 && T < 438) || (T < 140 && R > W / 2 - 300 && L < W / 2 + 300)
+    || (R > W - 286 && T < 368)) return; // HUD dead zones, same as pills
+  for (const c of signCells)
+    if (L < c.r + 6 && R > c.l - 6 && T < c.b + 6 && B > c.t - 6) return;
+  for (const c of labelCells) // a stake never stands through a name pill
+    if (L < c.r + 6 && R > c.l - 6 && T < c.b + 6 && B > c.t - 6) return;
+  signCells.push({ l: L, r: R, t: T, b: B });
+  const keep = ctx.globalAlpha;
+  ctx.globalAlpha = keep * alpha;
+  ctx.fillStyle = '#6e4a2c'; ctx.fillRect(cx - 4, cy + 12, 8, 26); // stake post
+  ctx.fillStyle = '#fbf3e2'; ctx.beginPath();
+  if (named) ctx.roundRect(cx - bw / 2, cy - 17, bw, 34, 7);
+  else ctx.arc(cx, cy, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (named) {
+    ctx.fillStyle = '#6a4a28'; ctx.fillText(label, cx, cy + 0.5);
+  } else {
+    ctx.font = '17px system-ui, sans-serif';
+    ctx.fillText(label.split(' ')[0], cx, cy + 1); // icon disc from afar
+  }
+  ctx.globalAlpha = keep;
 }
 
 function render(time) {
@@ -9073,6 +10176,8 @@ function render(time) {
   const camX = clamp(state.camera.x, W / zoom / 2 - 120, WORLD.w - W / zoom / 2 + 120);
   const camY = clamp(state.camera.y, H / zoom / 2 - 160, WORLD.h - H / zoom / 2 + 120);
   state.labelCam = { camX, camY, zoom }; // Quiet Labels measure from here
+  labelCells.length = 0; // One Label, One Place: fresh screen budget
+  signCells.length = 0; // Survey stakes claim their ground the same way
   ctx.fillStyle = '#4f9159'; ctx.fillRect(0, 0, W, H);
   ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY);
@@ -9317,6 +10422,10 @@ function render(time) {
   for (const k of DYE_WORKS) if (inView(k.x, k.y)) add(k.y + 50, () => drawDye(k, time, lit));
   for (const k of CHANDLERIES) if (inView(k.x, k.y)) add(k.y + 50, () => drawChandle(k, time, lit));
   for (const k of TANNERIES) if (inView(k.x, k.y)) add(k.y + 50, () => drawTan(k, time, lit));
+  for (const k of BREWERIES) if (inView(k.x, k.y)) add(k.y + 50, () => drawBrew(k, time, lit));
+  for (const k of BATHHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawBath(k, time, lit));
+  for (const k of GLASSHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawGlasshouse(k, time, lit));
+  for (const k of SMOKEHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawSmoke(k, time, lit));
   for (const fp of state.colossus.prints) if (inView(fp.x, fp.y)) add(fp.y - 2, () => drawColossusPrint(fp, time));
   for (const dr of state.colossus.drops) if (inView(dr.x, dr.y)) add(dr.y, () => {
     const bob = Math.sin(time * 4 + dr.phase) * 4;
@@ -9366,10 +10475,10 @@ function render(time) {
   if (inView(2176, 1836)) add(1863, () => S.drawBridge(ctx, 2176, 1836));
   if (inView(3519, 2516)) add(2516, () => S.drawHarbor(ctx, 3519, 2516, time));
   if (inView(620, 2780)) add(2780, () => S.drawStoneCircle(ctx, 620, 2780, time));
-  for (const e of elites) if (e.hp > 0 && inView(e.x, e.y)) add(e.y, () => e.boss ? drawWorldBoss(ctx, e, time) : S.drawElite(ctx, e, time));
+  for (const e of elites) if (e.hp > 0 && inView(e.x, e.y)) add(e.y, () => e.boss ? drawWorldBoss(ctx, e, time) : S.drawElite(ctx, e, time, labelFade));
   for (const s of sheep) if (inView(s.x, s.y)) add(s.y, () => S.drawSheep(ctx, s, time));
   for (const a of animals) if (inView(a.x, a.y)) add(a.sp.mode === 'soar' ? a.y + 2600 : (a.sp.mode === 'circle' || a.sp.mode === 'flutter') ? a.y + 1700 : a.y, () => S.drawWildlife(ctx, a, time));
-  for (const n of npcs) if (inView(n.x, n.y)) add(n.y, () => S.drawNpc(ctx, n, time));
+  for (const n of npcs) if (inView(n.x, n.y)) add(n.y, () => S.drawNpc(ctx, n, time, labelFade));
   for (let i = 0; i < visibleVillagers(); i++) { const v = villagers[i]; if (inView(v.x, v.y)) add(v.y, () => drawVillager(ctx, v, time)); }
   for (const w of wisps) if (inView(w.x, w.y)) add(w.y, () => S.drawWisp(ctx, w, time));
   for (const nd of NODES) if (inView(nd.x, nd.y)) add(nd.y, () => {
@@ -9392,7 +10501,7 @@ function render(time) {
     const label = `🛒 ${c.name} ${caravanDest(c)}`;
     ctx.font = '800 12.5px system-ui, sans-serif';
     const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, c.x, (c.y - 188) + 12); // Quiet Labels
     ctx.fillStyle = 'rgba(16,24,20,0.68)';
     ctx.beginPath(); ctx.roundRect(c.x - lw / 2, c.y - 188, lw, 24, 8); ctx.fill();
     ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center';
@@ -9446,6 +10555,11 @@ function render(time) {
   else if (!state.cart.mounted && !state.balloon.boarded && !state.dragon.riding && !state.trainRiding && !state.cable.riding) add(state.player.y, () => S.drawTraveler(ctx, state.player, time));
   if (!state.horse.mounted && inView(state.horse.x, state.horse.y)) add(state.horse.y, () => drawHorse(ctx, time, false));
   drawables.sort((a, b) => a.y - b.y).forEach((d) => d.fn());
+  // Hero beacon on top of the sorted world: the marker is never occluded.
+  if (!state.cart.mounted && !state.balloon.boarded && !state.dragon.riding && !state.trainRiding && !state.cable.riding) {
+    const dy = state.dive.active ? 16 : state.boat.boarded ? -26 : state.horse.mounted ? -34 : 0;
+    S.drawHeroBeacon(ctx, { ...state.player, y: state.player.y + dy }, time);
+  }
 
   // Particles and birds above the world.
   for (const pt of particles) {
@@ -9813,7 +10927,7 @@ function drawTrain(time, lit) {
     : `🚂 Lantern Express → ${nextStation().name.replace(' Station', '')}`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 22;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, loco.x, (loco.y - 150) + 12.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.7)';
   ctx.beginPath(); ctx.roundRect(loco.x - lw / 2, loco.y - 150, lw, 25, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center';
@@ -9865,7 +10979,7 @@ function drawCrater(c, time) {
     const label = 'STARFALL CRATER';
     ctx.font = '800 12.5px system-ui, sans-serif';
     const lw = ctx.measureText(label).width + 22;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, c.x, (c.y - 104) + 12); // Quiet Labels
     ctx.fillStyle = 'rgba(14,26,40,0.78)';
     ctx.beginPath(); ctx.roundRect(c.x - lw / 2, c.y - 104, lw, 24, 8); ctx.fill();
     ctx.fillStyle = '#a8e8ff';
@@ -9961,7 +11075,7 @@ function drawField(f, time) {
     : ripe ? `${f.icon} ${f.name} — READY! E harvest` : `${f.icon} ${f.name} ${Math.floor(f.growth * 100)}%`;
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, f.x, (y0 - 40) + 12); // Quiet Labels
   ctx.fillStyle = ripe ? 'rgba(122,84,14,0.88)' : 'rgba(16,24,20,0.66)';
   ctx.beginPath(); ctx.roundRect(f.x - lw / 2, y0 - 40, lw, 24, 8); ctx.fill();
   ctx.fillStyle = ripe ? '#ffe9a8' : '#e8f2e4'; ctx.textAlign = 'center';
@@ -10000,12 +11114,20 @@ function drawBuilding(ctx, b, time) {
     ctx.strokeStyle = 'rgba(120,90,55,0.8)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
     ctx.beginPath(); ctx.ellipse(0, 8, 62, 20, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#6a4a28'; ctx.fillRect(-4, -52, 8, 52);
+    // Village boards obey the same discipline as every pill: this sign
+    // used to draw at any distance over its neighbours (the Star
+    // Rocket board ghosting through the Sky Circuit pill on the
+    // cover). Near enough to build, clear of HUD and neighbours, or
+    // the dashed plot and stake alone mark the ground.
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.globalAlpha *= labelFade(`${b.name} — plot`, 0, -68);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-52, -86, 104, 36, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText(b.name, 0, -70);
     ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#8a6a3a';
     ctx.fillText(`${b.coins}c${b.essence ? ` + ${b.essence}e` : ''} · ${b.era}`, 0, -56);
+    ctx.globalAlpha = 1;
   } else if (b.id === 'rocket' && state.village.rocket.phase === 'orbit') {
     // In orbit: empty pad, gantry, and the lantern-star circling overhead.
     ctx.fillStyle = '#8a93a3'; ctx.beginPath(); ctx.ellipse(0, 10, 62, 18, 0, 0, Math.PI * 2); ctx.fill();
@@ -10014,10 +11136,12 @@ function drawBuilding(ctx, b, time) {
     const oa = time * 0.7;
     ctx.fillStyle = '#ffe9a8'; ctx.beginPath();
     ctx.arc(Math.cos(oa) * 120, -330 + Math.sin(oa) * 26, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.globalAlpha *= labelFade('🛰 Star Rocket — in orbit', 0, -235);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-72, -248, 144, 26, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillText('🛰 Star Rocket — in orbit', 0, -230);
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
+    ctx.fillText('🛰 Star Rocket — in orbit', 0, -230); ctx.globalAlpha = 1;
   } else if (drawSprite(ctx, { bakery: 'build-bakery', smithy: 'build-smithy', school: 'build-school', works: 'build-balloonworks', observatory2: 'build-annex', rocket: 'build-rocket' }[b.id], 0, 16 - (b.id === 'rocket' ? state.village.rocket.alt : 0), b.id === 'rocket' ? 300 : 196)) {
     const alt = b.id === 'rocket' ? state.village.rocket.alt : 0;
     if (b.id === 'rocket' && (state.village.rocket.phase === 'liftoff' || state.village.rocket.phase === 'countdown')) {
@@ -10035,10 +11159,12 @@ function drawBuilding(ctx, b, time) {
       ctx.beginPath(); ctx.moveTo(-70, -330 - alt); ctx.lineTo(-14, -272 - alt);
       ctx.moveTo(70, -330 - alt); ctx.lineTo(14, -272 - alt); ctx.stroke();
     }
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.globalAlpha *= labelFade(b.name, 0, (b.id === 'rocket' ? -309 : -205) - alt);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-56, (b.id === 'rocket' ? -322 : -218) - alt, 112, 26, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillText(b.name, 0, (b.id === 'rocket' ? -304 : -200) - alt);
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
+    ctx.fillText(b.name, 0, (b.id === 'rocket' ? -304 : -200) - alt); ctx.globalAlpha = 1;
   } else if (b.id === 'rocket') {
     ctx.fillStyle = '#8a93a3'; ctx.beginPath(); ctx.ellipse(0, 10, 54, 16, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e8ecf2'; ctx.beginPath(); ctx.roundRect(-20, -190, 40, 180, 18); ctx.fill();
@@ -10052,10 +11178,12 @@ function drawBuilding(ctx, b, time) {
     ctx.beginPath(); ctx.moveTo(-13, -8); ctx.lineTo(0, fl); ctx.lineTo(13, -8); ctx.closePath(); ctx.fill();
   } else {
     S.drawHouse(ctx, { x: 0, y: 0, w: 104, kind: b.id === 'smithy' ? 'red' : b.id === 'school' ? 'teal' : 'amber' }, time, true);
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.globalAlpha *= labelFade(b.name, 0, -115);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-56, -128, 112, 26, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillText(b.name, 0, -110);
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
+    ctx.fillText(b.name, 0, -110); ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -10121,7 +11249,7 @@ function drawWatchTower(t, time, lit) {
   const label = state.siege.active ? `🏰 ${t.name} — ON WATCH` : `🏰 ${t.name}`;
   ctx.font = '800 12px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 18;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -180.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.68)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -192, lw, 23, 8); ctx.fill();
   ctx.fillStyle = '#ffd8a8'; ctx.textBaseline = 'middle';
@@ -10152,7 +11280,7 @@ function drawWatchBell(time) {
     : `🔔 WATCH BELL · held ${state.village.sieges} night${state.village.sieges === 1 ? '' : 's'}`;
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -150); // Quiet Labels
   ctx.fillStyle = state.siege.active ? 'rgba(90,26,20,0.82)' : 'rgba(16,24,20,0.7)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -162, lw, 24, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -10236,7 +11364,7 @@ function drawDiveSite(site, time) {
   const label = `🤿 ${site.name} · ${site.depth}m · ${found ? '🦪 pearl bed' : site.icon + ' relic'}`;
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -92); // Quiet Labels
   ctx.fillStyle = 'rgba(10,36,54,0.78)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -104, lw, 24, 8); ctx.fill();
   ctx.fillStyle = '#c8f0ff'; ctx.fillText(label, 0, -91); ctx.globalAlpha = 1;
@@ -10269,7 +11397,7 @@ function drawRacePost(r, time) {
   const label = `${r.icon} ${r.name}`;
   ctx.font = '800 14px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 22;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -143); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -156, lw, 26, 9); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center';
@@ -10377,7 +11505,7 @@ function drawDelveGate(d, time, lit) {
   const label = `${d.icon} ${d.name}${cleared ? ' ✓×' + state.delvesDone[d.id] : ''}${active ? ' · WAVE ' + Math.max(1, state.delve.wave) + '/3' : ''}`;
   ctx.font = '800 15px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -242); // Quiet Labels
   ctx.fillStyle = active ? 'rgba(80,16,28,0.85)' : 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -256, lw, 28, 9); ctx.fill();
   ctx.fillStyle = cleared ? '#ffd873' : '#fff6e0'; ctx.textAlign = 'center';
@@ -10422,6 +11550,7 @@ function drawMarket(m, time, lit) {
     const board = `${g.icon} ${g.name} @ ${marketPrice(m, g)}c · held ${state.market.cargo[g.id] || 0} · Q cycle`;
     ctx.font = '800 15px system-ui, sans-serif';
     const bw = ctx.measureText(board).width + 26;
+    ctx.globalAlpha *= labelFade(board, 0, -201); // census board claims its rect too
     ctx.fillStyle = 'rgba(58,38,18,0.92)';
     ctx.beginPath(); ctx.roundRect(-bw / 2, -196, bw, 30, 8); ctx.fill();
     ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 2; ctx.stroke();
@@ -10430,7 +11559,7 @@ function drawMarket(m, time, lit) {
   const label = `⚖ ${m.name} · ${sells.icon}→${wants.icon}`;
   ctx.font = '800 15px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -224); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -238, lw, 28, 9); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, 0, -223); ctx.globalAlpha = 1;
@@ -10523,15 +11652,16 @@ function drawFamilyHearth(f, time, lit) {
       : `🏮 Five generations deep · dividend ${lineageDividend(f)}/45s · lineages ${lineageTotal()}/30`;
     ctx.font = '800 15px system-ui, sans-serif';
     const bw = ctx.measureText(board).width + 26;
+    ctx.globalAlpha *= labelFade(board, 0, -201); // census board claims its rect too
     ctx.fillStyle = 'rgba(58,38,18,0.92)';
     ctx.beginPath(); ctx.roundRect(-bw / 2, -216, bw, 30, 8); ctx.fill();
     ctx.strokeStyle = f.color; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#ffe9a8'; ctx.fillText(board, 0, -200);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(board, 0, -200); ctx.globalAlpha = 1;
   }
   const label = `🏮 ${f.name} · Gen ${ROMAN[gen]}`;
   ctx.font = '800 15px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -244); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -258, lw, 28, 9); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, 0, -243); ctx.globalAlpha = 1;
@@ -10641,7 +11771,7 @@ function drawFestival(f, time, lit) {
       : `${f.icon} ${f.name} — not today`;
     ctx.font = '800 14px system-ui, sans-serif';
     const lw = ctx.measureText(label).width + 26;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -181); // Quiet Labels
     ctx.fillStyle = today ? 'rgba(90,40,60,0.82)' : 'rgba(16,24,20,0.66)';
     ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 30, 9); ctx.fill();
     ctx.fillStyle = today ? '#ffd9ec' : '#d8e2d8'; ctx.textAlign = 'center';
@@ -10721,7 +11851,7 @@ function drawPostOffice(office, time, lit) {
       : `📮 ${office.name} · stamp ${stamped ? '✓ ' + office.stamp : office.stamp + ' · not yet'}`;
     ctx.font = '800 14px system-ui, sans-serif';
     const lw = ctx.measureText(label).width + 26;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -181); // Quiet Labels
     ctx.fillStyle = isDest ? 'rgba(90,64,10,0.88)' : 'rgba(16,24,20,0.7)';
     ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 30, 9); ctx.fill();
     ctx.fillStyle = isDest ? '#ffd23c' : '#ffe9a8'; ctx.textAlign = 'center';
@@ -10857,7 +11987,7 @@ function drawShip(sh, sp, time, lit) {
       : built ? `${sh.icon} ${sh.name} · ${sh.route}` : `⚓ ${sh.name} keel — ${sh.route}`;
     ctx.font = '800 13px system-ui, sans-serif';
     const lw = ctx.measureText(label).width + 22;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, sp.x, (sp.y - 196 * sh.scale) + 13); // Quiet Labels
     ctx.fillStyle = 'rgba(16,24,20,0.72)';
     ctx.beginPath(); ctx.roundRect(sp.x - lw / 2, sp.y - 196 * sh.scale, lw, 26, 8); ctx.fill();
     ctx.fillStyle = shipReady(sh) ? '#ffd23c' : '#ffe9a8'; ctx.textAlign = 'center';
@@ -11048,6 +12178,7 @@ function drawPlant(pl, time, lit) {
       : `⚡ ${pl.mw}MW when raised · ${costText(pl.cost, pl.coins)} + ${pl.essence} essence · ${pl.note}`;
     ctx.font = '800 15px system-ui, sans-serif';
     const bw = ctx.measureText(board).width + 26;
+    ctx.globalAlpha *= labelFade(board, 0, -201); // census board claims its rect too
     ctx.fillStyle = 'rgba(58,38,18,0.92)';
     ctx.beginPath(); ctx.roundRect(-bw / 2, -252, bw, 30, 8); ctx.fill();
     ctx.strokeStyle = pl.color; ctx.lineWidth = 2; ctx.stroke();
@@ -11056,7 +12187,7 @@ function drawPlant(pl, time, lit) {
   const label = built ? `⚡ ${pl.name} · ${out}MW` : `⚡ ${pl.name} · survey plot`;
   ctx.font = '800 15px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -278); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -292, lw, 28, 9); ctx.fill();
   ctx.fillStyle = built ? '#ffe9a8' : '#cfd8dc'; ctx.textAlign = 'center';
@@ -11106,7 +12237,7 @@ function drawBountyBoard(time) {
     : `📜 ADVENTURER GUILD · rank ${g.rank} · ${state.guild.done} contracts`;
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -184); // Quiet Labels
   ctx.fillStyle = ready ? 'rgba(90,64,16,0.88)' : 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -196, lw, 24, 8); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, 0, -183); ctx.globalAlpha = 1;
@@ -11159,7 +12290,7 @@ function drawForge(time) {
   const label = built ? `⚒ FORGE · ⚔ dmg ${swordDamage()} · gear ${gear}/${GEAR.length}` : '⚒ FORGE — build smithy';
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 18, -92); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.7)';
   ctx.beginPath(); ctx.roundRect(-lw / 2 + 18, -104, lw, 24, 8); ctx.fill();
   ctx.fillStyle = '#ffd8a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -11218,7 +12349,7 @@ function drawHearth(time) {
     : '🍳 HEARTH — build bakery';
   ctx.font = '800 12.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 20;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, -106); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.7)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -118, lw, 24, 8); ctx.fill();
   ctx.fillStyle = '#ffd8a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -11389,7 +12520,7 @@ function drawWonder(w, time, lit) {
   const label = `🏛 ${w.icon} ${w.name}`;
   ctx.font = '800 15px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 26;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, (topY) + 14); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, topY, lw, 28, 9); ctx.fill();
   ctx.strokeStyle = w.color; ctx.lineWidth = 2; ctx.stroke();
@@ -11445,7 +12576,7 @@ function drawOutpost(ctx, o, time, lit) {
   const label = `🏘 ${o.name} · pop ${o.pop}`;
   ctx.font = '800 14px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, o.x, (o.y - 208) + 13.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.70)';
   ctx.beginPath(); ctx.roundRect(o.x - lw / 2, o.y - 208, lw, 27, 9); ctx.fill();
   ctx.strokeStyle = o.color; ctx.lineWidth = 2; ctx.stroke();
@@ -11570,7 +12701,7 @@ function drawSkyIsle(i, time) {
   const label = lit ? `☁ ${i.name}` : `☁ ${i.name} · balloon only`;
   ctx.font = '800 13px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 22;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, x, (y - 128) + 12.5); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.68)';
   ctx.beginPath(); ctx.roundRect(x - lw / 2, y - 128, lw, 25, 9); ctx.fill();
   ctx.fillStyle = lit ? '#ffe9a8' : '#cfe8ff'; ctx.textAlign = 'center';
@@ -11732,7 +12863,7 @@ function drawHomestead(time, lit) {
   const label = `${def.icon} ${def.name} · home ${st}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''}`;
   ctx.font = '800 13.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, (-wallH - roofH - 40) + 13); // Quiet Labels
   ctx.fillStyle = 'rgba(16,24,20,0.72)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, -wallH - roofH - 40, lw, 26, 9); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center';
@@ -11893,7 +13024,7 @@ function drawStarport(time, lit) {
   const label = `🌕 Lunar Colony ${st}/5 · ${cur.name} · 🚀${state.village.launches} · drops ${state.colony.supplies}`;
   ctx.font = '800 13.5px system-ui, sans-serif';
   const lw = ctx.measureText(label).width + 24;
-  ctx.globalAlpha *= labelFade(label); // Quiet Labels
+  ctx.globalAlpha *= labelFade(label, 0, 77); // Quiet Labels
   ctx.fillStyle = 'rgba(20,26,44,0.78)';
   ctx.beginPath(); ctx.roundRect(-lw / 2, 64, lw, 26, 9); ctx.fill();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center';
@@ -12159,7 +13290,7 @@ function drawJournal(ctx, W, H) {
   ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = fs(26, 800, 'Georgia, serif'); ctx.fillText('Lantern Journal', W / 2, y + 44 * u);
   ctx.fillStyle = '#8a6a3a';
-  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
+  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
   let headerSize = 11.5;
   ctx.font = fs(headerSize);
   while (ctx.measureText(journalHeader).width > w - 44 && headerSize > 7) { headerSize -= 0.5; ctx.font = fs(headerSize); }
@@ -12201,7 +13332,8 @@ function applyShot(name) {
     waystones[0].attuned = true; state.waystones = ['vale'];
     state.combo = 6; state.comboTimer = 9;
     state.timeOfDay = 0.63; state.cart.x = 1581; state.cart.y = 1462;
-    state.camera.x = 1320; state.camera.y = 1540; state.camera.zoom = 1.14;
+    state.tide.flow = 4; // opening beats done: cover reads world, not tutorial
+    state.camera.x = 1306; state.camera.y = 1566; state.camera.zoom = 1.3;
     state.balloon.x = 1620; state.balloon.y = 1420; state.balloon.alt = 1; state.achievements['first-flight'] = true;
     caravans[1].s = 428; caravans[1].dir = 1; caravans[1].pause = 0; placeCaravan(caravans[1]);
     caravans[0].s = 1500; caravans[0].dir = 1; caravans[0].pause = 0; placeCaravan(caravans[0]);
@@ -12215,6 +13347,9 @@ function applyShot(name) {
     state.orchard = { planted: ['pine-grape', 'ember-apple'], age: { 'pine-grape': 2.6, 'ember-apple': 1.4 }, fruit: { 'pine-grape': 0.85, 'ember-apple': 0.5 }, crates: 3, harvests: 3, earned: 74, tendAt: 0 };
     state.ranch = { built: ['ember-sheep'], herd: { 'ember-sheep': 7.4 }, goods: { 'ember-sheep': 0.8 }, baskets: 2, collects: 2, earned: 58, births: 4, feedAt: 0 };
     state.mine = { built: ['ember-iron'], depth: { 'ember-iron': 2.4 }, ore: { 'ember-iron': 0.7 }, carts: 2, collects: 2, earned: 64, dug: 5, swingAt: 0 };
+    state.bath = { built: ['grove-bath', 'pine-bath', 'amber-bath'], heat: { 'grove-bath': 0.85, 'pine-bath': 0.55, 'amber-bath': 0.4 }, soaks: 5, collects: 5, earned: 140, stoked: 9, stokeAt: 0, mendT: 0 };
+    state.glasshouse = { built: ['ember-glasshouse', 'grove-glasshouse', 'amber-glasshouse'], grow: { 'ember-glasshouse': 0.8, 'grove-glasshouse': 0.6, 'amber-glasshouse': 0.45 }, crates: 4, collects: 4, earned: 120, misted: 8, mistAt: 0 };
+    state.smoke = { built: ['ember-smoke', 'harbor-smoke', 'amber-smoke'], cure: { 'ember-smoke': 0.8, 'harbor-smoke': 0.6, 'amber-smoke': 0.45 }, crates: 4, collects: 4, earned: 120, stoked: 8, stokeAt: 0 };
   } else if (name === 'map') {
     p.x = 2298; p.y = 1809; p.facing = 1; p.angle = 0.25; p.coins = 58; p.shards = 5; p.fireflies = 11; p.level = 3; p.maxHp = 6; p.hp = 6;
     state.discovered = ['village', 'windmill', 'bridge', 'observatory', 'worldtree'];
@@ -12238,7 +13373,7 @@ function applyShot(name) {
       { x: 1904, y: 1217, hp: 2, maxHp: 2, hurt: 0, phase: 1 },
       { x: 2560, y: 1241, hp: 1, maxHp: 2, hurt: 0, phase: 3 },
     ];
-    elites[0].x = 2335; elites[0].y = 1005; elites[0].hp = 5;
+    elites[0].x = 2510; elites[0].y = 905; // clear of the hero: ring and chevron read first elites[0].hp = 5;
     state.aqua = { built: ['riverbend-sunflower', 'falls-berry'], flowT: 0, earned: 64, watered: 4, surgeAt: 0 };
     for (let i = 0; i < 3; i++) launchFirework(2346 + (i - 1) * 420, 799);
     state.camera.x = 2260; state.camera.y = 990; state.camera.zoom = 1.0;
@@ -12684,6 +13819,81 @@ function applyShot(name) {
     state.timeOfDay = 0.42;
     state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the tannery
     state.camera.x = 3540; state.camera.y = 920; state.camera.zoom = 0.92;
+  }
+  if (name === 'brew') {
+    p.x = 900; p.y = 1512; p.facing = 1; p.angle = Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 7; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 820; state.pet.y = 1472;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.orchard.planted = ['ember-apple', 'pine-grape'];
+    state.apiary.built = ['ember-hive', 'berry-hive'];
+    state.brew = { built: ['pine-brew', 'amber-brew', 'harbor-brew', 'ember-brew'],
+      ferment: { 'ember-brew': 1, 'pine-brew': 0.55, 'amber-brew': 0.7, 'harbor-brew': 0.4 },
+      barrels: 8, collects: 8, earned: 230, stirred: 13, stirAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the brewery
+    state.camera.x = 900; state.camera.y = 1380; state.camera.zoom = 0.92;
+  }
+  if (name === 'bath') {
+    p.x = 2100; p.y = 1552; p.facing = 1; p.angle = Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 5; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 2020; state.pet.y = 1512;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.aqua.built = ['riverbend-sunflower', 'falls-berry'];
+    state.kiln.built = ['ember-kiln', 'pine-kiln'];
+    state.bath = { built: ['pine-bath', 'amber-bath', 'harbor-bath', 'grove-bath'],
+      heat: { 'grove-bath': 1, 'pine-bath': 0.55, 'amber-bath': 0.7, 'harbor-bath': 0.4 },
+      soaks: 8, collects: 8, earned: 230, stoked: 13, stokeAt: 0, mendT: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the bathhouse
+    state.camera.x = 2100; state.camera.y = 1420; state.camera.zoom = 0.92;
+  }
+  if (name === 'glasshouse') {
+    p.x = 2400; p.y = 1122; p.facing = 1; p.angle = Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 6; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 2320; state.pet.y = 1082;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.glass.built = ['ember-glass', 'grove-glass'];
+    state.aqua.built = ['riverbend-sunflower', 'falls-berry'];
+    state.glasshouse = { built: ['pine-glasshouse', 'amber-glasshouse', 'harbor-glasshouse', 'grove-glasshouse'],
+      grow: { 'grove-glasshouse': 1, 'pine-glasshouse': 0.55, 'amber-glasshouse': 0.7, 'harbor-glasshouse': 0.4 },
+      crates: 7, collects: 7, earned: 210, misted: 12, mistAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the glasshouse
+    state.camera.x = 2400; state.camera.y = 990; state.camera.zoom = 0.92;
+  }
+  if (name === 'smoke') {
+    p.x = 1700; p.y = 372; p.facing = 1; p.angle = Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 6; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 1620; state.pet.y = 332;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.saw.built = ['ember-saw', 'grove-saw'];
+    state.smoke = { built: ['pine-smoke', 'amber-smoke', 'harbor-smoke', 'star-smoke'],
+      cure: { 'star-smoke': 1, 'pine-smoke': 0.55, 'amber-smoke': 0.7, 'harbor-smoke': 0.4 },
+      crates: 7, collects: 7, earned: 210, stoked: 12, stokeAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the smokehouse
+    state.camera.x = 1700; state.camera.y = 330; state.camera.zoom = 0.92;
   }
   if (name === 'town') {
     p.x = 1006; p.y = 918; p.facing = -1; p.angle = -2.4; p.coins = 240; p.essence = 6;
@@ -13140,6 +14350,10 @@ function saveGame() {
       dye: { built: [...state.dye.built], vat: { ...state.dye.vat }, cloths: state.dye.cloths, collects: state.dye.collects, earned: state.dye.earned, stirred: state.dye.stirred, worn: state.dye.worn },
       chandle: { built: [...state.chandle.built], dip: { ...state.chandle.dip }, crates: state.chandle.crates, collects: state.chandle.collects, earned: state.chandle.earned, dipped: state.chandle.dipped },
       tan: { built: [...state.tan.built], cure: { ...state.tan.cure }, bundles: state.tan.bundles, collects: state.tan.collects, earned: state.tan.earned, scraped: state.tan.scraped },
+      brew: { built: [...state.brew.built], ferment: { ...state.brew.ferment }, barrels: state.brew.barrels, collects: state.brew.collects, earned: state.brew.earned, stirred: state.brew.stirred },
+      bath: { built: [...state.bath.built], heat: { ...state.bath.heat }, soaks: state.bath.soaks, collects: state.bath.collects, earned: state.bath.earned, stoked: state.bath.stoked },
+      glasshouse: { built: [...state.glasshouse.built], grow: { ...state.glasshouse.grow }, crates: state.glasshouse.crates, collects: state.glasshouse.collects, earned: state.glasshouse.earned, misted: state.glasshouse.misted },
+      smoke: { built: [...state.smoke.built], cure: { ...state.smoke.cure }, crates: state.smoke.crates, collects: state.smoke.collects, earned: state.smoke.earned, stoked: state.smoke.stoked },
       colossus: { x: state.colossus.x, y: state.colossus.y, wp: state.colossus.wp, seen: state.colossus.seen, rides: state.colossus.rides, bells: state.colossus.bells, shards: state.colossus.shards },
       resonance: { mode: { ...state.resonance.mode }, tuned: state.resonance.tuned, switches: state.resonance.switches, form: state.resonance.form, formSwitches: state.resonance.formSwitches, poi: [...state.resonance.poi] },
       tide: { cycles: state.tide.cycles, lensUses: state.tide.lensUses, echoes: [...state.tide.echoes], crits: state.tide.crits, pulseDodges: state.tide.pulseDodges, flow: state.tide.flow, silences: state.tide.silences, settles: state.tide.settles, ambushes: state.tide.ambushes },
@@ -13178,7 +14392,7 @@ function loadGame() {
     state.cookIdx = clamp(s.cookIdx || 0, 0, RECIPES.length - 1);
     if (s.meal && RECIPES.some((r) => r.id === s.meal.id) && s.meal.t > 0) {
       const r = RECIPES.find((x) => x.id === s.meal.id);
-      state.meal = { id: r.id, name: r.name, icon: r.icon, buff: r.buff, t: Math.min(s.meal.t, r.dur), total: r.dur };
+      state.meal = { id: r.id, name: r.name, icon: r.icon, buff: r.buff, t: Math.min(s.meal.t, r.dur * 2.5), total: Math.max(r.dur, Math.min(s.meal.total || r.dur, r.dur * 2.5)) };
     }
     state.trades = s.trades || 0;
     if (Array.isArray(s.caravans)) s.caravans.forEach((sv, i) => {
@@ -13382,6 +14596,33 @@ function loadGame() {
       bundles: clamp(s.tan.bundles || 0, 0, 99999), collects: clamp(s.tan.collects || 0, 0, 99999),
       earned: clamp(s.tan.earned || 0, 0, 999999), scraped: clamp(s.tan.scraped || 0, 0, 99999),
       scrapeAt: 0 };
+    if (s.brew) state.brew = {
+      built: Array.isArray(s.brew.built) ? [...new Set(s.brew.built.filter((id) => BREWERIES.some((k) => k.id === id)))] : [],
+      ferment: (s.brew.ferment && typeof s.brew.ferment === 'object') ? s.brew.ferment : {},
+      barrels: clamp(s.brew.barrels || 0, 0, 99999), collects: clamp(s.brew.collects || 0, 0, 99999),
+      earned: clamp(s.brew.earned || 0, 0, 999999), stirred: clamp(s.brew.stirred || 0, 0, 99999),
+      stirAt: 0 };
+    if (s.bath) state.bath = {
+      built: Array.isArray(s.bath.built) ? [...new Set(s.bath.built.filter((id) => BATHHOUSES.some((k) => k.id === id)))] : [],
+      heat: (s.bath.heat && typeof s.bath.heat === 'object') ? s.bath.heat : {},
+      soaks: clamp(s.bath.soaks || 0, 0, 99999), collects: clamp(s.bath.collects || 0, 0, 99999),
+      earned: clamp(s.bath.earned || 0, 0, 999999), stoked: clamp(s.bath.stoked || 0, 0, 99999),
+      stokeAt: 0, mendT: 0,
+    };
+    if (s.glasshouse) state.glasshouse = {
+      built: Array.isArray(s.glasshouse.built) ? [...new Set(s.glasshouse.built.filter((id) => GLASSHOUSES.some((k) => k.id === id)))] : [],
+      grow: (s.glasshouse.grow && typeof s.glasshouse.grow === 'object') ? s.glasshouse.grow : {},
+      crates: clamp(s.glasshouse.crates || 0, 0, 99999), collects: clamp(s.glasshouse.collects || 0, 0, 99999),
+      earned: clamp(s.glasshouse.earned || 0, 0, 999999), misted: clamp(s.glasshouse.misted || 0, 0, 99999),
+      mistAt: 0,
+    };
+    if (s.smoke) state.smoke = {
+      built: Array.isArray(s.smoke.built) ? [...new Set(s.smoke.built.filter((id) => SMOKEHOUSES.some((k) => k.id === id)))] : [],
+      cure: (s.smoke.cure && typeof s.smoke.cure === 'object') ? s.smoke.cure : {},
+      crates: clamp(s.smoke.crates || 0, 0, 99999), collects: clamp(s.smoke.collects || 0, 0, 99999),
+      earned: clamp(s.smoke.earned || 0, 0, 999999), stoked: clamp(s.smoke.stoked || 0, 0, 99999),
+      stokeAt: 0,
+    };
     if (s.colossus) Object.assign(state.colossus, {
       x: clamp(s.colossus.x || 1250, 80, WORLD.w - 80), y: clamp(s.colossus.y || 2280, 120, WORLD.h - 60),
       wp: clamp(s.colossus.wp || 1, 0, COLOSSUS_ROUTE.length - 1), riding: false, prints: [], drops: [],

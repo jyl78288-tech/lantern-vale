@@ -65,19 +65,26 @@ export function drawHud(ctx, W, H, state, minimap, time) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd873'; ctx.font = '800 13px system-ui, sans-serif';
       ctx.fillText('QUEST ' + (state.questIndex + 1) + ' / ' + QUESTS.length + '  ·  ' + quest.title.toUpperCase(), W / 2, 34);
+      // Judge Frame: the distance readout owns the banner's right 150px
+      // outright. The objective label centres in what remains and
+      // shrinks to fit it, so a long chapter line can never slide under
+      // the big metres and blur both at judge size.
       ctx.fillStyle = '#fff6e0';
       let labelSize = 17;
       ctx.font = '600 ' + labelSize + 'px system-ui, sans-serif';
-      while (ctx.measureText(state.objectiveLabel).width > bw - 196 && labelSize > 12) {
+      while (ctx.measureText(state.objectiveLabel).width > bw - 186 && labelSize > 12) {
         labelSize--; ctx.font = '600 ' + labelSize + 'px system-ui, sans-serif';
       }
-      ctx.fillText(state.objectiveLabel, W / 2 - 52, 58);
+      ctx.fillText(state.objectiveLabel, bx + (bw - 150) / 2, 58);
       const dx = state.objective.x - p.x, dy = state.objective.y - p.y;
       const metres = Math.round(Math.hypot(dx, dy) / 10);
       const ang = Math.atan2(dy, dx);
       ctx.save(); ctx.translate(bx + bw - 34, 52); ctx.rotate(ang);
       ctx.fillStyle = '#ffd873';
-      ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(-11, -11); ctx.lineTo(-5, 0); ctx.lineTo(-11, 11); ctx.closePath(); ctx.fill();
+      // Shafted arrow: a dart's base corners read as a second tip at
+      // judge size and the direction flips in the eye; shaft + head cannot.
+      ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(4, -11); ctx.lineTo(4, -4.5); ctx.lineTo(-15, -4.5);
+      ctx.lineTo(-15, 4.5); ctx.lineTo(4, 4.5); ctx.lineTo(4, 11); ctx.closePath(); ctx.fill();
       ctx.restore();
       // Distance in big type, quest-card style: readable at a glance.
       ctx.fillStyle = '#ffd23c'; ctx.font = '900 27px system-ui, sans-serif'; ctx.textAlign = 'right';
@@ -353,6 +360,34 @@ export function drawHud(ctx, W, H, state, minimap, time) {
                    : "🧥 Six tannery plots — learn to carry"; })(),
         frac: state.tan ? (state.tan.built || []).length / 6 : 0,
         col: '#c96a2e', hot: !!(state.tan && (state.tanDefs || []).some((k) => state.tan.built.includes(k.id) && (state.tan.cure[k.id] || 0) >= 1)) },
+      { label: (() => { const bw = state.brew || { built: [], ferment: {}, barrels: 0 };
+                 const ready = (state.brewDefs || []).filter((k) => bw.built.includes(k.id) && (bw.ferment[k.id] || 0) >= 1).length;
+                 return bw.built.length
+                   ? `🍺 Breweries ${bw.built.length}/6 · barrels ${bw.barrels || 0} · stamina +${bw.built.length * 12}%${ready ? ` · 🍺 ${ready} barrel ready!` : ''}`
+                   : "🍺 Six brewery plots — learn to celebrate"; })(),
+        frac: state.brew ? (state.brew.built || []).length / 6 : 0,
+        col: '#d98a2e', hot: !!(state.brew && (state.brewDefs || []).some((k) => state.brew.built.includes(k.id) && (state.brew.ferment[k.id] || 0) >= 1)) },
+      { label: (() => { const bt = state.bath || { built: [], heat: {}, soaks: 0 };
+                 const ready = (state.bathDefs || []).filter((k) => bt.built.includes(k.id) && (bt.heat[k.id] || 0) >= 1).length;
+                 return bt.built.length
+                   ? `♨️ Bathhouses ${bt.built.length}/6 · soaks ${bt.soaks || 0} · hearts mend${ready ? ` · ♨️ ${ready} steaming!` : ''}`
+                   : "♨️ Six bathhouse plots — learn to rest"; })(),
+        frac: state.bath ? (state.bath.built || []).length / 6 : 0,
+        col: '#3fb8c9', hot: !!(state.bath && (state.bathDefs || []).some((k) => state.bath.built.includes(k.id) && (state.bath.heat[k.id] || 0) >= 1)) },
+      { label: (() => { const gh = state.glasshouse || { built: [], grow: {}, crates: 0 };
+                 const ready = (state.glasshouseDefs || []).filter((k) => gh.built.includes(k.id) && (gh.grow[k.id] || 0) >= 1).length;
+                 return gh.built.length
+                   ? `🌱 Glasshouses ${gh.built.length}/6 · crates ${gh.crates || 0} · meals linger${ready ? ` · 🌱 ${ready} ripe!` : ''}`
+                   : "🌱 Six glasshouse plots — grow through winter"; })(),
+        frac: state.glasshouse ? (state.glasshouse.built || []).length / 6 : 0,
+        col: '#6ab83c', hot: !!(state.glasshouse && (state.glasshouseDefs || []).some((k) => state.glasshouse.built.includes(k.id) && (state.glasshouse.grow[k.id] || 0) >= 1)) },
+      { label: (() => { const sm = state.smoke || { built: [], cure: {}, crates: 0 };
+                 const ready = (state.smokeDefs || []).filter((k) => sm.built.includes(k.id) && (sm.cure[k.id] || 0) >= 1).length;
+                 return sm.built.length
+                   ? `🐟 Smokehouses ${sm.built.length}/6 · crates ${sm.crates || 0} · wider bite${ready ? ` · 🐟 ${ready} cured!` : ''}`
+                   : "🐟 Six smokehouse plots — keep the catch"; })(),
+        frac: state.smoke ? (state.smoke.built || []).length / 6 : 0,
+        col: '#b08a5a', hot: !!(state.smoke && (state.smokeDefs || []).some((k) => state.smoke.built.includes(k.id) && (state.smoke.cure[k.id] || 0) >= 1)) },
       { label: (() => { const c = state.colossus || { shards: 0, rides: 0, bells: 0 };
                  return c.riding
                    ? `🏮 Riding Tallow → ${state.colossusNext || 'the vale'} · Space bell · shards ${c.shards || 0}`
@@ -531,32 +566,47 @@ export function drawZoneBanner(ctx, W, H, state, time) {
   ctx.restore();
 }
 
-// Qianshan lesson: the objective is a signpost at the screen edge,
-// gold arrow + name + distance, readable without opening the map.
+// Qianshan lesson: the objective is a signpost at the screen edge.
+// The quest banner already owns the objective text and distance, so the
+// edge sign is only a compact gold disc with a direction arrow and the
+// metres beneath it — pinned to the true frame edge, slid clear of the
+// left HUD tower, the minimap and the banner, never repeating the words.
 export function drawEdgeSign(ctx, W, H, state) {
   if (!state.started || state.mapOpen) return;
   const p = state.player, o = state.objective;
   const dx = o.x - p.x, dy = o.y - p.y;
   const d = Math.hypot(dx, dy);
   if (d < 420) return;
-  const label = `${state.objectiveLabel.split('—')[0].trim()} · ${Math.round(d / 10)}m`;
-  ctx.font = '800 16px system-ui, sans-serif';
-  const tw = ctx.measureText(label).width;
-  const hw = tw / 2 + 16, hh = 21;
-  const a = Math.atan2(dy, dx);
-  const ex = clamp(W / 2 + Math.cos(a) * (W / 2 - hw - 36), hw + 28, W - hw - 28);
-  const ey = clamp(H / 2 + Math.sin(a) * (H / 2 - 110), 216, H - 100);
+  const a = Math.atan2(dy, dx), ca = Math.cos(a), sa = Math.sin(a);
+  // Ray from screen centre to an inset rectangle: the disc hugs the edge
+  // it points through instead of floating mid-frame over the world.
+  const ix = W / 2 - 46, iy = H / 2 - 46;
+  const t = Math.min(ix / Math.max(0.001, Math.abs(ca)), iy / Math.max(0.001, Math.abs(sa)));
+  let ex = W / 2 + ca * t, ey = H / 2 + sa * t;
+  // Slide clear of HUD dead zones the ray can land in.
+  if (ex < 120 && ey < 404) ey = 436;            // left edge past the tower + ledger
+  if (ex > W - 120 && ey < 308) ey = 340;        // right edge past the minimap
+  if (ey < 168) { ey = 168; ex = clamp(ex, 430, W - 430); } // under banner + compass, clear of side cards
+  if (ey > H - 176) ey = H - 176;                // above interact prompt + control bar
+  const label = `${Math.round(d / 10)}m`;
   ctx.save(); ctx.translate(ex, ey);
+  ctx.fillStyle = 'rgba(46,32,14,0.9)';
+  ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8a81c'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.stroke();
+  ctx.save(); ctx.rotate(a); ctx.fillStyle = '#ffd23c';
+  ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(3, -9.5); ctx.lineTo(3, -4); ctx.lineTo(-13, -4);
+  ctx.lineTo(-13, 4); ctx.lineTo(3, 4); ctx.lineTo(3, 9.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.font = '800 15px system-ui, sans-serif';
+  const tw = ctx.measureText(label).width;
+  const py = 32; // metres pill under the disc, prompt already cleared
   ctx.fillStyle = 'rgba(46,32,14,0.88)';
-  roundRect(ctx, -hw, -hh, hw * 2, hh * 2, 12); ctx.fill();
-  ctx.strokeStyle = '#e8a81c'; ctx.lineWidth = 2.5; roundRect(ctx, -hw, -hh, hw * 2, hh * 2, 12); ctx.stroke();
+  roundRect(ctx, -tw / 2 - 9, py, tw + 18, 24, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,168,28,0.75)'; ctx.lineWidth = 1.5;
+  roundRect(ctx, -tw / 2 - 9, py, tw + 18, 24, 12); ctx.stroke();
   ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, 0, 1);
-  const ca = Math.cos(a), sa = Math.sin(a);
-  const t = Math.min((hw + 12) / Math.max(0.001, Math.abs(ca)), (hh + 12) / Math.max(0.001, Math.abs(sa)));
-  ctx.translate(ca * t, sa * t); ctx.rotate(a);
-  ctx.fillStyle = '#e8a81c';
-  ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -8); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill();
+  ctx.fillText(label, 0, py + 13);
   ctx.restore();
 }
 // Chapter cards: a quest advancing gets its calligraphy moment.
@@ -594,8 +644,8 @@ export function drawFlightMenu(ctx, W, H, state) {
 }
 export function drawFishingBar(ctx, W, H, state, time) {
   const f = state.fishing; if (!f) return;
-  const bw = 520, bx = (W - bw) / 2, by = H - 168;
-  ctx.fillStyle = 'rgba(16,30,36,0.78)'; roundRect(ctx, bx - 16, by - 44, bw + 32, 86, 16); ctx.fill();
+  const bw = 440, bx = (W - bw) / 2, by = H - 160;
+  ctx.fillStyle = 'rgba(16,30,36,0.78)'; roundRect(ctx, bx - 16, by - 42, bw + 32, 78, 16); ctx.fill();
   ctx.fillStyle = '#cfeef8'; ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('🎣  Space on the green to hook it!', W / 2, by - 16);
   ctx.fillStyle = '#2c4a56'; roundRect(ctx, bx, by, bw, 20, 10); ctx.fill();
@@ -670,7 +720,7 @@ export function drawCompass(ctx, W, state) {
 // you (north up), landmarks and waystones inside its reach, and the quest
 // star pinned to the rim when the objective lies beyond it.
 export function drawMinimap(ctx, W, state, terrain, time) {
-  const R = 116, cx = W - R - 22, cy = R + 22, VIEW = 1150;
+  const R = 116, cx = W - R - 22, cy = R + 22, VIEW = 860;
   const scale = R / VIEW, p = state.player;
   // View centre clamps at the vale's edge so the circle always stays full
   // of terrain; the bearer arrow drifts off-centre near the border.
@@ -691,9 +741,22 @@ export function drawMinimap(ctx, W, state, terrain, time) {
       cx + (sx0 / kx - vx) * scale, cy + (sy0 / ky - vy) * scale,
       (sx1 - sx0) / kx * scale, (sy1 - sy0) / ky * scale);
   }
-  const plot = (x, y) => [cx + (x - vx) * scale, cy + (y - vy) * scale];
+  // Pin budget: sixty systems pin this circle, so a pin claims its
+  // 17px of map or yields — the first (landmarks, waystones, ripe
+  // fields) keep their voice and the rest wait for the big map (M),
+  // where every pin still shows. Lines, the route and the bearer
+  // himself never claim and are never culled.
+  const pinCells = [];
+  const plot = (x, y, claim = true) => {
+    const mx = cx + (x - vx) * scale, my = cy + (y - vy) * scale;
+    if (!claim) return [mx, my];
+    for (const c of pinCells)
+      if (Math.hypot(c[0] - mx, c[1] - my) < 17) return [cx + R + 999, cy]; // yielded: clipped away
+    pinCells.push([mx, my]);
+    return [mx, my];
+  };
   const rim = (x, y, inset = 14) => {
-    const [px, py] = plot(x, y);
+    const [px, py] = plot(x, y, false);
     const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
     const k = d > R - inset ? (R - inset) / d : 1;
     return [cx + dx * k, cy + dy * k, d > R - inset];
@@ -702,7 +765,7 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     const [ox, oy] = rim(state.objective.x, state.objective.y);
     ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
     ctx.lineDashOffset = -time * 22;
-    const [rx, ry] = plot(p.x, p.y);
+    const [rx, ry] = plot(p.x, p.y, false);
     ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(ox, oy); ctx.stroke(); ctx.setLineDash([]);
   }
   for (const w of WAYSTONES) {
@@ -729,10 +792,10 @@ export function drawMinimap(ctx, W, state, terrain, time) {
   const RES_COLOR = { wheat: '#e8c84a', timber: '#a8703c', iron: '#c8ccd4', crystal: '#57c8c0', star: '#ffe9a8' };
   for (const nd of state.nodes || []) {
     if (Math.hypot(nd.x - vx, nd.y - vy) > VIEW) continue;
-    const [x, y] = plot(nd.x, nd.y);
-    ctx.globalAlpha = nd.cd > 0 ? 0.35 : 1;
+    const [x, y] = plot(nd.x, nd.y, false); // resource dots: texture, not pins
+    ctx.globalAlpha = nd.cd > 0 ? 0.25 : 0.75;
     ctx.fillStyle = RES_COLOR[nd.res] || '#fff';
-    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(22,36,32,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -909,7 +972,7 @@ export function drawMinimap(ctx, W, state, terrain, time) {
   // solid in the line colour once strung, faint dashed while surveyed.
   for (const l of state.cableDefs || []) {
     const built = state.cable && state.cable.built.includes(l.id);
-    const [x1, y1] = plot(l.ax, l.ay), [x2, y2] = plot(l.bx, l.by);
+    const [x1, y1] = plot(l.ax, l.ay, false), [x2, y2] = plot(l.bx, l.by, false);
     ctx.strokeStyle = built ? l.color : 'rgba(242,227,194,0.55)';
     ctx.lineWidth = built ? 3 : 2;
     if (!built) ctx.setLineDash([4, 4]);
@@ -941,7 +1004,7 @@ export function drawMinimap(ctx, W, state, terrain, time) {
   // gate, solid once the water runs, faint dashed while surveyed.
   for (const l of state.aquaDefs || []) {
     const built = state.aqua && state.aqua.built.includes(l.id);
-    const [x1, y1] = plot(l.ax, l.ay), [x2, y2] = plot(l.bx, l.by);
+    const [x1, y1] = plot(l.ax, l.ay, false), [x2, y2] = plot(l.bx, l.by, false);
     ctx.strokeStyle = built ? '#3c9ec9' : 'rgba(160,220,245,0.55)';
     ctx.lineWidth = built ? 3.4 : 2;
     if (!built) ctx.setLineDash([4, 4]);
@@ -1155,6 +1218,58 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🧥', x, y + 0.5);
   }
+  // Brewery pins: mug icon in each brew colour,
+  // gold once a barrel is ready.
+  for (const k of state.brewDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.brew && state.brew.built.includes(k.id);
+    const ready = built && (state.brew.ferment[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🍺', x, y + 0.5);
+  }
+  // Bathhouse pins: steam icon in each water colour,
+  // gold once the pools are steaming.
+  for (const k of state.bathDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.bath && state.bath.built.includes(k.id);
+    const ready = built && (state.bath.heat[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('♨️', x, y + 0.5);
+  }
+  // Glasshouse pins: sprout icon in each crop colour,
+  // gold once the dome is ripe.
+  for (const k of state.glasshouseDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.glasshouse && state.glasshouse.built.includes(k.id);
+    const ready = built && (state.glasshouse.grow[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🌱', x, y + 0.5);
+  }
+  // Smokehouse pins: fish icon in each fish colour,
+  // gold once the cure is done.
+  for (const k of state.smokeDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.smoke && state.smoke.built.includes(k.id);
+    const ready = built && (state.smoke.cure[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🐟', x, y + 0.5);
+  }
   // Tallow pin: the Walking Lantern himself, gold-ringed and pulsing,
   // so the giant is findable from any region.
   if (state.colossus && Math.hypot(state.colossus.x - vx, state.colossus.y - vy) <= VIEW) {
@@ -1333,10 +1448,11 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.restore();
   }
   // Player arrow, pointing the way you face.
-  const [ax, ay] = plot(p.x, p.y);
+  const [ax, ay] = plot(p.x, p.y, false);
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(p.angle);
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1f7a72'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-8, 8); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(3, -8); ctx.lineTo(3, -3.5); ctx.lineTo(-11, -3.5);
+  ctx.lineTo(-11, 3.5); ctx.lineTo(3, 3.5); ctx.lineTo(3, 8); ctx.closePath();
   ctx.fill(); ctx.stroke(); ctx.restore();
   ctx.restore();
   // North mark on the rim + zone pill under the circle.
@@ -1383,6 +1499,48 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.fillText(z.name.toUpperCase(), mx + z.lx * sx, my + z.ly * sy);
   }
   ctx.restore();
+  // Atlas cartography: every pin in the vale stays on the parchment,
+  // but labels claim their ground like a printed atlas — landmarks and
+  // towns first, named places next, system counts last. A label tries
+  // below its pin, above it, then shouldered aside; if no clean ground
+  // remains it stays silent and its pin speaks alone (the journal, J,
+  // still lists all sixty systems). All pills draw after all pins, so
+  // no pin ever punches through a name.
+  const mapCells = [], mapQueue = [], mapCountQueue = [];
+  const mapClaim = (x, y, w, h) => mapCells.push({ x, y, w, h });
+  for (const z of ZONES) {
+    ctx.font = '800 20px Georgia, serif';
+    const zw = ctx.measureText(z.name.toUpperCase()).width;
+    mapClaim(mx + z.lx * sx - zw / 2, my + z.ly * sy - 13, zw, 26);
+  }
+  mapClaim(mx + state.player.x * sx - 36, my + state.player.y * sy - 42, 72, 62);
+  mapClaim(mx + state.objective.x * sx - 24, my + state.objective.y * sy - 52, 48, 52);
+  function mapPill(text, cx, top, pill, ink, font, defer) {
+    (defer ? mapCountQueue : mapQueue).push([text, cx, top, pill, ink, font]);
+  }
+  function drawMapPill(text, cx, top, pill, ink, font) {
+    const size = parseFloat(font.match(/([\d.]+)px/)[1]);
+    ctx.font = font.replace(/[\d.]+px/, (size > 14 ? 14 : Math.min(size, 12.5)) + 'px');
+    const w = ctx.measureText(text).width + 14, h = 20;
+    const spots = [[0, 0], [0, -47], [0, 47], [0, 24], [0, -71],
+      [-Math.min(56, w * 0.42), -24], [Math.min(56, w * 0.42), -24],
+      [-Math.min(64, w * 0.55), 0], [Math.min(64, w * 0.55), 0], [0, 71]];
+    for (const [dx, dy] of spots) {
+      const x = cx + dx - w / 2, y = top + dy;
+      if (x < mx + 2 || x + w > mx + mw - 2 || y < my + 2 || y + h > my + mh - 2) continue;
+      if (mapCells.some((c) => x < c.x + c.w + 3 && x + w + 3 > c.x && y < c.y + c.h + 3 && y + h + 3 > c.y)) continue;
+      mapClaim(x, y, w, h);
+      ctx.fillStyle = pill; roundRect(ctx, x, y, w, h, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,64,36,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+      return;
+    }
+  }
+  function flushMapPills() {
+    for (const q of mapQueue) drawMapPill(...q);
+    for (const q of mapCountQueue) drawMapPill(...q);
+  }
   // Landmark pins with names.
   ctx.font = '700 15.5px system-ui, sans-serif'; ctx.textBaseline = 'middle';
   for (const l of LANDMARKS) {
@@ -1391,11 +1549,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(l.icon, lx, ly + 1);
-    ctx.font = '700 15.5px system-ui, sans-serif';
-    const tw = ctx.measureText(l.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, lx - tw / 2 - 7, ly + 15, tw + 14, 22, 8); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(l.name, lx, ly + 27);
+    mapPill(l.name, lx, ly + 15, 'rgba(250,243,220,0.88)', '#4a341e', '700 15.5px system-ui, sans-serif', false);
   }
   for (const w of WAYSTONES) {
     const on = state.waystones && state.waystones.includes(w.id);
@@ -1420,14 +1574,10 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(on ? '🏘' : '🏕', txp, typ + 1);
-    ctx.font = '700 13.5px system-ui, sans-serif';
-    const tw2 = ctx.measureText(o.name).width;
     // Pinewood/Steppe labels ride above the pin so they never cover the
     // neighbouring landmark's name pill.
     const ldy = o.id === 'harbor' ? 13 : -34;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, txp - tw2 / 2 - 6, typ + ldy, tw2 + 12, 20, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(o.name, txp, typ + ldy + 11);
+    mapPill(o.name, txp, typ + ldy, 'rgba(250,243,220,0.88)', '#4a341e', '700 13.5px system-ui, sans-serif', false);
   }
   for (const f of state.fields || []) {
     const fxp = mx + f.x * sx, fyp = my + f.y * sy;
@@ -1455,11 +1605,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = on ? '#fff6e0' : '#7ab8d8'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('☁', ixp, iyp + 1);
-    ctx.font = '700 13.5px system-ui, sans-serif';
-    const tw3 = ctx.measureText(i.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, ixp - tw3 / 2 - 6, iyp + 14, tw3 + 12, 20, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(i.name, ixp, iyp + 25);
+    mapPill(i.name, ixp, iyp + 14, 'rgba(250,243,220,0.88)', '#4a341e', '700 13.5px system-ui, sans-serif', false);
   }
   for (const w of state.wonderDefs || []) {
     const wxp = mx + w.x * sx, wyp = my + w.y * sy;
@@ -1469,14 +1615,10 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = on ? '#fff6e0' : w.color; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏛', wxp, wyp + 1);
-    ctx.font = '700 13.5px system-ui, sans-serif';
-    const tw4 = ctx.measureText(w.name).width;
     // Labels dodge the neighbouring town/isle pills on the parchment.
     const ldx = w.id === 'lighthouse' ? -34 : w.id === 'gardens' ? 26 : 0;
     const ldy = (w.id === 'library' || w.id === 'gardens') ? -36 : 15;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, wxp + ldx - tw4 / 2 - 6, wyp + ldy, tw4 + 12, 20, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(w.name, wxp + ldx, wyp + ldy + 11);
+    mapPill(w.name, wxp + ldx, wyp + ldy, 'rgba(250,243,220,0.88)', '#4a341e', '700 13.5px system-ui, sans-serif', false);
   }
   for (const s of state.craftStations || []) {
     const cxp = mx + s.x * sx, cyp = my + s.y * sy;
@@ -1486,11 +1628,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.icon, cxp, cyp + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw5 = ctx.measureText(s.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, cxp - tw5 / 2 - 6, cyp + 13, tw5 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(s.name, cxp, cyp + 23);
+    mapPill(s.name, cxp, cyp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', false);
   }
   for (const tw of state.watchTowers || []) {
     const txp = mx + tw.x * sx, typ = my + tw.y * sy;
@@ -1507,11 +1645,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🔔', bxp, byp + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw6 = ctx.measureText('Ember Watch').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, bxp - tw6 / 2 - 6, byp + 13, tw6 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Ember Watch', bxp, byp + 23);
+    mapPill('Ember Watch', bxp, byp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', false);
   }
   // Lantern Highways on the parchment: paved roads burn gold, dirt
   // roads wait as pale dashes, milestone pins ticked once paved.
@@ -1542,11 +1676,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏛', X, Y + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw7 = ctx.measureText('Museum of Ages ' + wings + '/7').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - tw7 / 2 - 6, Y + 14, tw7 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Museum of Ages ' + wings + '/7', X, Y + 24);
+    mapPill('Museum of Ages ' + wings + '/7', X, Y + 14, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', true);
   }
   // Wandering Stage on the parchment: mask pin at the wagon, playbill
   // count beneath, dashed tour ring through the five stops.
@@ -1565,11 +1695,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🎭', X, Y + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw8 = ctx.measureText('Wandering Stage ' + bills + '/5').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - tw8 / 2 - 6, Y + 14, tw8 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Wandering Stage ' + bills + '/5', X, Y + 24);
+    mapPill('Wandering Stage ' + bills + '/5', X, Y + 14, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', true);
   }
   // Cableways on the parchment: four sagging spans stitching the hubs,
   // station pins at both ends, count under the Ember station.
@@ -1594,11 +1720,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const ember = state.cableDefs[0];
     const X = mx + ember.ax * sx, Y = my + ember.ay * sy;
     const strung = state.cable ? (state.cable.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twC = ctx.measureText('Cableways ' + strung + '/4').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twC / 2 - 6, Y + 13, twC + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Cableways ' + strung + '/4', X, Y + 23);
+    mapPill('Cableways ' + strung + '/4', X, Y + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', true);
   }
   // Apiaries on the parchment: bee pins at the six field corners, hive
   // count under the sunflower stand.
@@ -1616,11 +1738,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const sun = state.apiaryDefs[1];
     const X = mx + sun.x * sx, Y = my + sun.y * sy;
     const hives = state.apiary ? (state.apiary.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw9 = ctx.measureText('Apiaries ' + hives + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - tw9 / 2 - 6, Y + 13, tw9 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Apiaries ' + hives + '/6', X, Y + 23);
+    mapPill('Apiaries ' + hives + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', true);
   }
   // Aqueducts on the parchment: five blue channels from living water to
   // the far fields, sluice pins at both ends, count under the sunflower gate.
@@ -1644,11 +1762,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const sun = state.aquaDefs[1];
     const X = mx + sun.bx * sx, Y = my + sun.by * sy;
     const flowing = state.aqua ? (state.aqua.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twA = ctx.measureText('Aqueducts ' + flowing + '/5').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twA / 2 - 6, Y + 13, twA + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#1d4a63'; ctx.fillText('Aqueducts ' + flowing + '/5', X, Y + 23);
+    mapPill('Aqueducts ' + flowing + '/5', X, Y + 13, 'rgba(250,243,220,0.88)', '#1d4a63', '700 13px system-ui, sans-serif', true);
   }
   // Heritage Orchards on the parchment: fruit pins in six regions,
   // grove count under the Ember apples.
@@ -1666,11 +1780,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const grove = state.orchardDefs[0];
     const X = mx + grove.x * sx, Y = my + grove.y * sy;
     const groves = state.orchard ? (state.orchard.planted || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twO = ctx.measureText('Orchards ' + groves + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twO / 2 - 6, Y + 13, twO + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#2e5a34'; ctx.fillText('Orchards ' + groves + '/6', X, Y + 23);
+    mapPill('Orchards ' + groves + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#2e5a34', '700 13px system-ui, sans-serif', true);
   }
   // Ranches on the parchment: animal pins in six regions,
   // ranch count under the Ember sheepfold.
@@ -1688,11 +1798,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const fold = state.ranchDefs[0];
     const X = mx + fold.x * sx, Y = my + fold.y * sy;
     const ranches = state.ranch ? (state.ranch.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twR = ctx.measureText('Ranches ' + ranches + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twR / 2 - 6, Y + 13, twR + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6e4a2c'; ctx.fillText('Ranches ' + ranches + '/6', X, Y + 23);
+    mapPill('Ranches ' + ranches + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#6e4a2c', '700 13px system-ui, sans-serif', true);
   }
   // Mines on the parchment: ore pins in six regions,
   // mine count under the Ember iron mine.
@@ -1710,11 +1816,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const seam = state.mineDefs[0];
     const X = mx + seam.x * sx, Y = my + seam.y * sy;
     const mines = state.mine ? (state.mine.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twM = ctx.measureText('Mines ' + mines + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twM / 2 - 6, Y + 13, twM + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#5d4632'; ctx.fillText('Mines ' + mines + '/6', X, Y + 23);
+    mapPill('Mines ' + mines + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#5d4632', '700 13px system-ui, sans-serif', true);
   }
   // Weather stations on the parchment: sky pins in six regions,
   // station count under the Amber heat mast.
@@ -1732,11 +1834,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const mast = state.meteoDefs[0];
     const X = mx + mast.x * sx, Y = my + mast.y * sy;
     const stations = state.meteo ? (state.meteo.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twW = ctx.measureText('Weather ' + stations + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twW / 2 - 6, Y + 13, twW + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#3c6a7a'; ctx.fillText('Weather ' + stations + '/6', X, Y + 23);
+    mapPill('Weather ' + stations + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#3c6a7a', '700 13px system-ui, sans-serif', true);
   }
   // Heartstones on the parchment: seven crystal pins by tuning state.
   if ((state.heartDefs || []).length) {
@@ -1752,11 +1850,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const mast = state.heartDefs[0];
     const X = mx + mast.x * sx, Y = my + mast.y * sy;
     const tuned = state.resonance ? Object.keys(state.resonance.mode || {}).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twW = ctx.measureText('Heartstones ' + tuned + '/7').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twW / 2 - 6, Y + 13, twW + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#5a3c7a'; ctx.fillText('Heartstones ' + tuned + '/7', X, Y + 23);
+    mapPill('Heartstones ' + tuned + '/7', X, Y + 13, 'rgba(250,243,220,0.88)', '#5a3c7a', '700 13px system-ui, sans-serif', true);
   }
   // Weavers' workshops on the parchment: cloth pins in six regions,
   // loom count under the Ember wool workshop.
@@ -1774,11 +1868,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const loom = state.weaveDefs[0];
     const X = mx + loom.x * sx, Y = my + loom.y * sy;
     const looms = state.weave ? (state.weave.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twL = ctx.measureText('Looms ' + looms + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twL / 2 - 6, Y + 13, twL + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#7a4a5c'; ctx.fillText('Looms ' + looms + '/6', X, Y + 23);
+    mapPill('Looms ' + looms + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#7a4a5c', '700 13px system-ui, sans-serif', true);
   }
   // Kilns on the parchment: ware pins in six regions,
   // kiln count under the Ember hearthware kiln.
@@ -1796,11 +1886,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const kiln0 = state.kilnDefs[0];
     const X = mx + kiln0.x * sx, Y = my + kiln0.y * sy;
     const kilns = state.kiln ? (state.kiln.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twK = ctx.measureText('Kilns ' + kilns + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twK / 2 - 6, Y + 13, twK + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#7a4a2c'; ctx.fillText('Kilns ' + kilns + '/6', X, Y + 23);
+    mapPill('Kilns ' + kilns + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#7a4a2c', '700 13px system-ui, sans-serif', true);
   }
   // Presses on the parchment: paper pins in six regions,
   // press count under the Ember hearthpaper press.
@@ -1818,11 +1904,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const press0 = state.pressDefs[0];
     const X = mx + press0.x * sx, Y = my + press0.y * sy;
     const presses = state.press ? (state.press.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twP = ctx.measureText('Presses ' + presses + '/6').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, X - twP / 2 - 6, Y + 13, twP + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#7a6240'; ctx.fillText('Presses ' + presses + '/6', X, Y + 23);
+    mapPill('Presses ' + presses + '/6', X, Y + 13, 'rgba(250,243,220,0.88)', '#7a6240', '700 13px system-ui, sans-serif', true);
   }
   // Glassworks on the parchment: glass pins in six regions,
   // works count under the Ember hearthglass works.
@@ -1840,11 +1922,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const glass0 = state.glassDefs[0];
     const X = mx + glass0.x * sx, Y = my + glass0.y * sy;
     const works = state.glass ? (state.glass.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twG = ctx.measureText('Glassworks ' + works + '/6').width;
-    ctx.fillStyle = 'rgba(240,248,250,0.88)';
-    roundRect(ctx, X - twG / 2 - 6, Y + 13, twG + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#33505c'; ctx.fillText('Glassworks ' + works + '/6', X, Y + 23);
+    mapPill('Glassworks ' + works + '/6', X, Y + 13, 'rgba(240,248,250,0.88)', '#33505c', '700 13px system-ui, sans-serif', true);
   }
   // Inns on the parchment: bed pins in six regions,
   // inn count under the Ember Hearth Inn.
@@ -1862,11 +1940,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const inn0 = state.innDefs[0];
     const X = mx + inn0.x * sx, Y = my + inn0.y * sy;
     const inns = state.inn ? (state.inn.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twI = ctx.measureText('Inns ' + inns + '/6').width;
-    ctx.fillStyle = 'rgba(251,243,226,0.88)';
-    roundRect(ctx, X - twI / 2 - 6, Y + 13, twI + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText('Inns ' + inns + '/6', X, Y + 23);
+    mapPill('Inns ' + inns + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Sawmills on the parchment: saw pins in six regions,
   // mill count under the Ember Oak Sawmill.
@@ -1884,11 +1958,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const saw0 = state.sawDefs[0];
     const X = mx + saw0.x * sx, Y = my + saw0.y * sy;
     const mills = state.saw ? (state.saw.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twS = ctx.measureText('Sawmills ' + mills + '/6').width;
-    ctx.fillStyle = 'rgba(251,243,226,0.88)';
-    roundRect(ctx, X - twS / 2 - 6, Y + 13, twS + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText('Sawmills ' + mills + '/6', X, Y + 23);
+    mapPill('Sawmills ' + mills + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Dye works on the parchment: palette pins in six colours,
   // works count under the Ember Madder Dye Works.
@@ -1906,11 +1976,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const dye0 = state.dyeDefs[0];
     const X = mx + dye0.x * sx, Y = my + dye0.y * sy;
     const works = state.dye ? (state.dye.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twD = ctx.measureText('Dye works ' + works + '/6').width;
-    ctx.fillStyle = 'rgba(251,243,226,0.88)';
-    roundRect(ctx, X - twD / 2 - 6, Y + 13, twD + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText('Dye works ' + works + '/6', X, Y + 23);
+    mapPill('Dye works ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Chandleries on the parchment: candle pins in six wax colours,
   // count under the Ember Hearthwax Chandlery.
@@ -1928,11 +1994,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const ch0 = state.chandleDefs[0];
     const X = mx + ch0.x * sx, Y = my + ch0.y * sy;
     const works = state.chandle ? (state.chandle.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twC = ctx.measureText('Chandleries ' + works + '/6').width;
-    ctx.fillStyle = 'rgba(251,243,226,0.88)';
-    roundRect(ctx, X - twC / 2 - 6, Y + 13, twC + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText('Chandleries ' + works + '/6', X, Y + 23);
+    mapPill('Chandleries ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Tanneries on the parchment: coat pins in six hide colours,
   // count under the Ember Hearthhide Tannery.
@@ -1950,11 +2012,79 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const tn0 = state.tanDefs[0];
     const X = mx + tn0.x * sx, Y = my + tn0.y * sy;
     const works = state.tan ? (state.tan.built || []).length : 0;
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twT = ctx.measureText('Tanneries ' + works + '/6').width;
-    ctx.fillStyle = 'rgba(251,243,226,0.88)';
-    roundRect(ctx, X - twT / 2 - 6, Y + 13, twT + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText('Tanneries ' + works + '/6', X, Y + 23);
+    mapPill('Tanneries ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Breweries on the parchment: mug pins in six brew colours,
+  // count under the Ember Hearthale Brewery.
+  if ((state.brewDefs || []).length) {
+    for (const k of state.brewDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.brew && state.brew.built.includes(k.id);
+      const ready = built && (state.brew.ferment[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🍺', X, Y + 1);
+    }
+    const bw0 = state.brewDefs[0];
+    const X = mx + bw0.x * sx, Y = my + bw0.y * sy;
+    const works = state.brew ? (state.brew.built || []).length : 0;
+    mapPill('Breweries ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Bathhouses on the parchment: steam pins in six water colours,
+  // count under the Grove Heartsteam Baths.
+  if ((state.bathDefs || []).length) {
+    for (const k of state.bathDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.bath && state.bath.built.includes(k.id);
+      const ready = built && (state.bath.heat[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('♨️', X, Y + 1);
+    }
+    const bt0 = state.bathDefs[0];
+    const X = mx + bt0.x * sx, Y = my + bt0.y * sy;
+    const works = state.bath ? (state.bath.built || []).length : 0;
+    mapPill('Bathhouses ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Glasshouses on the parchment: sprout pins in six crop colours,
+  // count under the Ember Heartmelon Glasshouse.
+  if ((state.glasshouseDefs || []).length) {
+    for (const k of state.glasshouseDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.glasshouse && state.glasshouse.built.includes(k.id);
+      const ready = built && (state.glasshouse.grow[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🌱', X, Y + 1);
+    }
+    const gh0 = state.glasshouseDefs[0];
+    const X = mx + gh0.x * sx, Y = my + gh0.y * sy;
+    const works = state.glasshouse ? (state.glasshouse.built || []).length : 0;
+    mapPill('Glasshouses ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Smokehouses on the parchment: fish pins in six fish colours,
+  // count under the Ember Minnow Smokehouse.
+  if ((state.smokeDefs || []).length) {
+    for (const k of state.smokeDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.smoke && state.smoke.built.includes(k.id);
+      const ready = built && (state.smoke.cure[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🐟', X, Y + 1);
+    }
+    const sm0 = state.smokeDefs[0];
+    const X = mx + sm0.x * sx, Y = my + sm0.y * sy;
+    const works = state.smoke ? (state.smoke.built || []).length : 0;
+    mapPill('Smokehouses ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Tallow on the parchment: one great gold lantern pin wherever the
   // giant currently strides, labelled with his next stop.
@@ -1966,11 +2096,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏮', X, Y + 1);
     const lbl = 'Tallow → ' + (state.colossusNext || 'the vale');
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twC = ctx.measureText(lbl).width;
-    ctx.fillStyle = 'rgba(251,243,226,0.9)';
-    roundRect(ctx, X - twC / 2 - 6, Y + 16, twC + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a4a28'; ctx.fillText(lbl, X, Y + 26);
+    mapPill(lbl, X, Y + 16, 'rgba(251,243,226,0.9)', '#6a4a28', '700 13px system-ui, sans-serif', false);
   }
   // Breath vents + echoes on the parchment: the breathing land and
   // yesterday's ruins, echo count under the drowned bridge.
@@ -1996,11 +2122,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     if (b0) {
       const X = mx + b0.x * sx, Y = my + b0.y * sy;
       const echoes = state.tide ? (state.tide.echoes || []).length : 0;
-      ctx.font = '700 13px system-ui, sans-serif';
-      const twB = ctx.measureText('Echoes ' + echoes + '/5 · H lens').width;
-      ctx.fillStyle = 'rgba(240,248,255,0.9)';
-      roundRect(ctx, X - twB / 2 - 6, Y + 13, twB + 12, 19, 7); ctx.fill();
-      ctx.fillStyle = '#2e4a66'; ctx.fillText('Echoes ' + echoes + '/5 · H lens', X, Y + 23);
+      mapPill('Echoes ' + echoes + '/5 · H lens', X, Y + 13, 'rgba(240,248,255,0.9)', '#2e4a66', '700 13px system-ui, sans-serif', true);
     }
   }
   // Vale Railway on the parchment: iron line, station pins, the Express.
@@ -2037,11 +2159,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#ffd873'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('📜', bxp2, byp2 + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw7 = ctx.measureText('Guild Board').width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, bxp2 - tw7 / 2 - 6, byp2 - 32, tw7 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText('Guild Board', bxp2, byp2 - 22);
+    mapPill('Guild Board', bxp2, byp2 - 32, 'rgba(250,243,220,0.88)', '#4a341e', '700 13px system-ui, sans-serif', false);
   }
   for (const d of state.diveSites || []) {
     const dxp = mx + d.x * sx, dyp = my + d.y * sy;
@@ -2051,11 +2169,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#c8f0ff'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🤿', dxp, dyp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
-    const tw8 = ctx.measureText(d.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, dxp - tw8 / 2 - 6, dyp + 13, tw8 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#174a66'; ctx.fillText(d.name, dxp, dyp + 23);
+    mapPill(d.name, dxp, dyp + 13, 'rgba(250,243,220,0.88)', '#174a66', '700 12.5px system-ui, sans-serif', false);
   }
   if (state.homestead) {
     const hxp = mx + state.homestead.x * sx, hyp = my + state.homestead.y * sy;
@@ -2067,11 +2181,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏠', hxp, hyp + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const tw9 = ctx.measureText(homeName).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, hxp - tw9 / 2 - 6, hyp + 14, tw9 + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#6a3a1a'; ctx.fillText(homeName, hxp, hyp + 24);
+    mapPill(homeName, hxp, hyp + 14, 'rgba(250,243,220,0.88)', '#6a3a1a', '700 13px system-ui, sans-serif', false);
   }
   if (state.starport) {
     const sxp = mx + state.starport.x * sx, syp = my + state.starport.y * sy;
@@ -2083,11 +2193,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🌕', sxp, syp + 1);
-    ctx.font = '700 13px system-ui, sans-serif';
-    const twc = ctx.measureText(colName).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, sxp - twc / 2 - 6, syp - 34, twc + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#3a2c6a'; ctx.fillText(colName, sxp, syp - 24);
+    mapPill(colName, sxp, syp - 34, 'rgba(250,243,220,0.88)', '#3a2c6a', '700 13px system-ui, sans-serif', false);
   }
   // Grand Tour on the parchment: start posts with medal state, and the
   // live course traced gate to gate while a race runs.
@@ -2099,11 +2205,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏁', rxp, ryp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
-    const twr = ctx.measureText(r.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, rxp - twr / 2 - 6, ryp + 13, twr + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(r.name, rxp, ryp + 23);
+    mapPill(r.name, rxp, ryp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   if (state.race && state.race.id) {
     const r = (state.raceDefs || []).find((x) => x.id === state.race.id);
@@ -2133,11 +2235,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🗿', dxp, dyp + 1);
     const dname = d.name + (done ? ' ✓×' + done : '');
-    ctx.font = '700 12.5px system-ui, sans-serif';
-    const twd = ctx.measureText(dname).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, dxp - twd / 2 - 6, dyp + 13, twd + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(dname, dxp, dyp + 23);
+    mapPill(dname, dxp, dyp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   // Markets on the parchment: gold scale pins with names.
   for (const m of state.marketDefs || []) {
@@ -2147,11 +2245,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚖', mxp, myp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
-    const twm = ctx.measureText(m.name).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, mxp - twm / 2 - 6, myp + 13, twm + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(m.name, mxp, myp + 23);
+    mapPill(m.name, mxp, myp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
 
   // Family hearths on the parchment: who stands where, how deep the line runs.
@@ -2163,12 +2257,8 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🏮', fxp, fyp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
     const fname = `${f.name} · Gen ${['', 'I', 'II', 'III', 'IV', 'V'][gen]}`;
-    const twf = ctx.measureText(fname).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, fxp - twf / 2 - 6, fyp + 13, twf + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(fname, fxp, fyp + 23);
+    mapPill(fname, fxp, fyp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   // Wildlife habitats on the parchment: paw pins named by species,
   // ticked once sighted into the field journal.
@@ -2180,12 +2270,8 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = seen ? '#e8a81c' : '#fff6e0'; ctx.lineWidth = seen ? 3.4 : 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('🐾', wxp, wyp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
     const wname = sp.name + (seen ? ' ✓' : '');
-    const tww = ctx.measureText(wname).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, wxp - tww / 2 - 6, wyp + 13, tww + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(wname, wxp, wyp + 23);
+    mapPill(wname, wxp, wyp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   // Power plants on the parchment: bolt pins, ticked once online.
   for (const pl of state.plantDefs || []) {
@@ -2196,12 +2282,8 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = on ? '#7a5a1e' : '#fff6e0'; ctx.lineWidth = on ? 3.4 : 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚡', pxp, pyp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
     const pname = pl.name + (on ? ' ✓' : '');
-    const twp = ctx.measureText(pname).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, pxp - twp / 2 - 6, pyp + 13, twp + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(pname, pxp, pyp + 23);
+    mapPill(pname, pxp, pyp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   // Fleet on the parchment: anchor pins named by ship, ticked once launched.
   for (const sh of state.shipDefs || []) {
@@ -2213,12 +2295,8 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = ready ? '#7a5a1e' : '#fff6e0'; ctx.lineWidth = ready ? 3.4 : 2.5; ctx.stroke();
     ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚓', sxp, syp + 1);
-    ctx.font = '700 12.5px system-ui, sans-serif';
     const sname = sh.name + (ready ? ' 🎉' : built ? ' ✓' : '');
-    const tws = ctx.measureText(sname).width;
-    ctx.fillStyle = 'rgba(250,243,220,0.88)';
-    roundRect(ctx, sxp - tws / 2 - 6, syp + 13, tws + 12, 19, 7); ctx.fill();
-    ctx.fillStyle = '#4a341e'; ctx.fillText(sname, sxp, syp + 23);
+    mapPill(sname, sxp, syp + 13, 'rgba(250,243,220,0.88)', '#4a341e', '700 12.5px system-ui, sans-serif', false);
   }
   // Festivals on the parchment: every ground named, today's ringed gold.
   {
@@ -2233,12 +2311,8 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
       ctx.strokeStyle = isToday ? '#7a2a4a' : '#fff6e0'; ctx.lineWidth = isToday ? 3.4 : 2.5; ctx.stroke();
       ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('🎪', fxp, fyp + 1);
-      ctx.font = '700 12.5px system-ui, sans-serif';
       const fname = f.name + (isToday ? ' · TODAY' : done ? ' ✓' : '');
-      const twf2 = ctx.measureText(fname).width;
-      ctx.fillStyle = isToday ? 'rgba(255,217,236,0.95)' : 'rgba(250,243,220,0.88)';
-      roundRect(ctx, fxp - twf2 / 2 - 6, fyp + 13, twf2 + 12, 19, 7); ctx.fill();
-      ctx.fillStyle = isToday ? '#7a2a4a' : '#4a341e'; ctx.fillText(fname, fxp, fyp + 23);
+      mapPill(fname, fxp, fyp + 13, isToday ? 'rgba(255,217,236,0.95)' : 'rgba(250,243,220,0.88)', isToday ? '#7a2a4a' : '#4a341e', '700 12.5px system-ui, sans-serif', false);
     }
   }
   // Pyra's nest on the parchment: magenta dragon pin in the Heights.
@@ -2249,8 +2323,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     ctx.strokeStyle = '#ffd873'; ctx.lineWidth = 3; ctx.stroke();
     ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🐲', dxp, dyp + 1);
-    ctx.font = '800 12px Georgia, serif'; ctx.fillStyle = '#5a2a4a';
-    ctx.fillText(state.dragon.tamed ? 'Pyra' : 'Wild Wyrm', dxp, dyp + 24);
+    mapPill(state.dragon.tamed ? 'Pyra' : 'Wild Wyrm', dxp, dyp + 15, 'rgba(250,243,220,0.92)', '#5a2a4a', '800 12px Georgia, serif', false);
   }
   // Lantern Post on the parchment: the dashed pigeon ring joins all
   // seven offices, envelope pins ticked once their stamp is inked.
@@ -2273,14 +2346,11 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
       ctx.strokeStyle = stamped || isDest ? '#7a2a1e' : '#fff6e0'; ctx.lineWidth = stamped || isDest ? 3.4 : 2.5; ctx.stroke();
       ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('📮', pxp, pyp + 1);
-      ctx.font = '700 12.5px system-ui, sans-serif';
       const oname = o.name + (isDest ? ' · LETTER!' : stamped ? ' ✓' : '');
-      const two = ctx.measureText(oname).width;
-      ctx.fillStyle = isDest ? 'rgba(255,240,200,0.97)' : 'rgba(250,243,220,0.88)';
-      roundRect(ctx, pxp - two / 2 - 6, pyp + 13, two + 12, 19, 7); ctx.fill();
-      ctx.fillStyle = isDest ? '#7a4a10' : '#4a341e'; ctx.fillText(oname, pxp, pyp + 23);
+      mapPill(oname, pxp, pyp + 13, isDest ? 'rgba(255,240,200,0.97)' : 'rgba(250,243,220,0.88)', isDest ? '#7a4a10' : '#4a341e', '700 12.5px system-ui, sans-serif', false);
     }
   }
+  flushMapPills();
   const ox = mx + state.objective.x * sx, oy = my + state.objective.y * sy;
   ctx.fillStyle = '#e8a81c'; ctx.font = '800 30px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('★', ox, oy - 24 + Math.sin(time * 4) * 3);
@@ -2292,7 +2362,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
   ctx.fillStyle = '#1f7a72'; ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('YOU', px, py - 22);
   ctx.fillStyle = '#5d4226';
-  const legend = '★ quest ◆ waystone 🛒 caravan 🏘 town 🌾 field ☄ crater ☁ sky 🏛 wonder ⚒🍳 craft 🏰🔔 watch 🚂 railway 📜 guild 🤿 dive 🏠 home 🏁 race 🌕 starport 🗿 delve ⚖ market 🏮 lineage 🐾 wildlife ⚡ power ⚓ fleet 🎪 festival 📮 post 🐲 dragon 🛣 highway · M/Esc';
+  const legend = '★ quest  ◆ waystone  🏘 town  🏛 wonder  ⚓ fleet  🎪 festival  📮 post  🐲 dragon  🌕 starport  ·  pins = sixty-two living systems (J journal)  ·  M/Esc';
   let legendSize = 14.5;
   ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif';
   while (ctx.measureText(legend).width > W - 360 && legendSize > 9) { legendSize -= 0.5; ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif'; }

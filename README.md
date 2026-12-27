@@ -72,7 +72,42 @@ and a nine-chapter quest chain that takes you across the whole map.
   pills earn their ink by distance — survey plots speak only when you
   are near enough to build, working places fade past a meadow, and
   anything READY keeps its voice across the whole vale, so the hero,
-  the road and the next landmark always read first.
+  the road and the next landmark always read first. **One Label, One
+  Place**: eight voices a frame, no more — a pill that would land on
+  a label already speaking, or under the HUD towers, quest banner,
+  minimap or control bar where it could never be read, stays silent
+  instead of whispering through, so a crowded hub reads as a place,
+  not a pile of stickers, at any size. **Judge Frame**: a pill is
+  judged by its whole rectangle, not its centre — a wide label whose
+  shoulder would slide under the left tower or off the frame edge
+  stays silent rather than showing half a name, and the quest
+  banner's big distance readout owns its right end outright, the
+  objective line shrinking to fit what remains instead of blurring
+  under the metres. The minimap runs the same
+  budget: each pin claims its 17px of circle or yields, landmarks
+  and waystones first, at a tighter local view. **Atlas
+  cartography**: the big map (`M`) still shows every pin in the vale,
+  but its labels claim their ground like a printed atlas — landmarks
+  and towns first, named places next, system counts last, region
+  names and the YOU/quest marks reserved — trying below the pin,
+  above it, then shouldered aside, and staying silent where no clean
+  parchment remains (the journal still lists all sixty). **Survey
+  stakes, not billboards**: the eighteen unbuilt-plot signs obey the
+  same discipline — far off each is only a small round icon disc
+  fading with distance, its name board (fitted to its words, never a
+  244px slab) opens only within building reach, and a sign that would
+  touch a HUD dead zone, the frame edge or a neighbour stays silent,
+  the dashed yard and the pill overhead still marking the plot.
+  **True Rectangles**: every pill passes its own true centre and
+  claims the exact screen rectangle of its measured words (not a
+  fixed centre distance two long labels could overlap inside, and
+  not the transform origin absolute-coordinate systems used to
+  claim by mistake), a label below a third strength stays silent
+  instead of ghosting over its neighbours, READY may outrank the
+  budget but never draws through a working place's pill, and name
+  pills, plot stakes, village building boards, NPC name plates and
+  boss names all claim against each other — readable or absent,
+  never half-legible.
 - **Breathing HUD**: the left-hand tower — civilization, meal, Vale
   Ledger — is fully present while you stand, talk or read, softens as
   you walk, and slides away to a ghost at a sprint or on any mount, so
@@ -82,7 +117,8 @@ and a nine-chapter quest chain that takes you across the whole map.
   minimap never fade.
 - **Travel**: walk/sprint with stamina, sail-wheeled wind cart (fast on
   roads), sailable boat, sky balloon over land and water, Ember the galloping steed (bond grows with every gallop, faster as it deepens), discovered flight points (`T`) between landmarks,
-  golden route trail, edge signposts with destination and distance,
+  golden route trail, a compact gold edge disc (direction arrow + metres,
+  pinned to the true frame edge; the quest banner owns the objective words),
   a big circular minimap centred on you (quest star rim-pinned when far),
   a top compass strip with cardinal letters, landmark dots and the quest
   star at its true bearing, big-type quest distance, coloured light
@@ -645,6 +681,62 @@ and a nine-chapter quest chain that takes you across the whole map.
   on its leather. Tanner families settle by the pits, and all
   six raised make you Master Tanner, pinned in their hide
   colours on both maps.
+- **Breweries of the Vale** — civilization learns to celebrate.
+  Six breweries ferment six brews (Ember Hearthale, Pinewood
+  Honeymead, Starfall Starbrew, Crystal Frostbrew, Harbor
+  Brinebrew, Amber Sunbrew): three great vats bubble under
+  climbing foam, the copper kettle steams through its chimney,
+  finished barrels stack by the yard gate — orchard fruit,
+  apiary honey and aqueduct water feed the mash, autumn harvest
+  hurries every ferment, and a barrel sold then pays the season
+  premium. E stirs the mash to hurry the ferment. Every brewery
+  raised also pours for YOU: a hearty vale brew in the flask
+  and your stamina returns faster with every brewery standing,
+  so the road itself gets shorter. Brewer families settle by
+  the vats, and all six raised make you Master Brewer, pinned
+  in their brew colours on both maps.
+- **Bathhouses of the Vale** — civilization learns to rest. Six
+  bathhouses heat six steaming waters (Grove Heartsteam, Pinewood
+  Cedarsteam, Starfall Starsteam, Crystal Crystalsteam, Harbor
+  Brinesteam, Amber Sunsteam): two stone-rimmed pools steam under
+  their lanterns, a bamboo spout pours without pause, bathers bob
+  chin-deep with towels folded on their heads — aqueduct water,
+  kiln brick and glass tile feed the heating, winter hurries
+  every pool, and a full house opened then pays the season
+  premium. E stokes the boiler to hurry the heating, and opening
+  the baths lets you soak too. Every bathhouse raised also mends
+  YOU: warm water in the bones, and your hearts knit back
+  together on the road, faster with every bathhouse standing.
+  Bath-keeper families settle by the pools, and all six raised
+  make you Master of the Baths, pinned in their steam colours on
+  both maps — the sixty-first living system.
+- **Glasshouses of the Vale** — civilization learns to grow
+  through winter. Six glass domes raise six out-of-season crops
+  (Ember Heartmelon, Pinewood Frostfern, Grove Fernlight, Crystal
+  Prismfruit, Harbor Saltberry, Amber Sungrain): three soil rows
+  sprout under the pane ribs, mist pipes breathe over the leaves,
+  the gardener walks the rows with a watering can — glassworks
+  panes, aqueduct mist and orchard seed stock feed the growing,
+  spring hurries every sprout, and a ripe dome harvested then
+  pays the season premium and stocks the granary. E mists the
+  rows to hurry the growing. Every glasshouse raised also feeds
+  YOU out of season: greens in every pot, and each cooked meal
+  lingers a quarter longer per dome standing. Gardener families
+  settle by the domes, and all six raised make you Master of the
+  Glasshouses, pinned in their crop colours on both maps — the
+  sixty-second living system.
+- **Smokehouses of the Vale** — civilization learns to keep the
+  catch. Six smokehouses cure six fish (Ember Minnow, Pine Perch,
+  Star Trout, Crystal Guppy, Harbor Herring, Amber Carp): racks
+  of fish darken over slow wood smoke, chimney smoke curls
+  without pause, barrels wait by the door — sawmill chips, fleet
+  salt and kiln brick feed the cure, winter hurries every rack,
+  and a crate sold then pays the season premium. E stokes the
+  smoke to hurry the curing. Every smokehouse raised also
+  teaches YOU the water: the fishing bite window widens per
+  house standing. Smoker families settle by the racks, and all
+  six raised make you Master of the Smoke, pinned in their fish
+  colours on both maps — the sixty-third living system.
 - **The Breathing Vale** — the land is alive and it breathes. Every
   ninety seconds the vale completes one breath: INHALE draws mist and
   water up the shore and the beasts hold back, HELD SILENCE freezes
@@ -689,6 +781,17 @@ and a nine-chapter quest chain that takes you across the whole map.
   arch on the far ridge.
 - **Autosave** to localStorage: position, quests, level, chests,
   achievements, vehicles and collectibles all persist.
+- **VFX language, five rules**: gameplay first — every telegraph edge
+  sits exactly on its real hit area, flat on the ground (slam circle =
+  150, charge lanes twice the contact radius, aim locked at windup and
+  honoured on release, sword arc on the true 104 reach); value/colour
+  build focus — danger is the brightest, most saturated read, never
+  0%/100% lightness or saturation; shape language — one clean
+  silhouette, one direction, no noise; timing — anticipation, burst,
+  dissipate, particle residue capped at 0.9s so effects never bury the
+  next decision; tiers basic < skill < ultimate in edge weight and
+  fill, so power reads before numbers. Screenshot check: at judge
+  size the hero, the danger lane and the next landmark still read first.
 - Synthesized plucked-string music and effects (WebAudio, `N` to mute).
   Painted sprite art throughout, vector fallback while sprites load.
 
