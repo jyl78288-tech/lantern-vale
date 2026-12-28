@@ -10065,7 +10065,72 @@ function isNight() { return state.timeOfDay < 0.27 || state.timeOfDay > 0.82; }
 const labelCells = []; // screen cells claimed this frame, reset in render
 const signCells = []; // plot-sign rects claimed this frame, reset in render
 const LABEL_BUDGET = 8;
-function labelFade(label, dx = 0, dy = -138) {
+// Labels on Top: claiming a rectangle stops pills overlapping each
+// other, but pills were still painted inline inside the y-sorted
+// world pass — so a house, sunflower field or caravan drawn later
+// (further south) painted straight over an earlier pill's words and
+// the cover read 'antern Tower' and 'Watchtower plo'. Every label
+// that earns its ink now also queues here, and the queue repaints
+// once after the sorted world (with the hero beacon), before the
+// HUD: a name that passed the budget is never truncated by scenery.
+// The inline pill still draws underneath; the top copy sits on the
+// exact claimed centre, so the two read as one plate.
+const labelQueue = []; // {kind,label,x,y,alpha,fontPx,ready,named} screen px
+function drawLabelTopLayer() {
+  const cam = state.labelCam; if (!cam || !labelQueue.length) return;
+  for (const q of labelQueue) {
+    // Screen centre back to world, so the repaint lands on the pill.
+    const wx = cam.camX + (q.x - W / 2) / cam.zoom;
+    const wy = cam.camY + (q.y - H / 2) / cam.zoom;
+    ctx.save(); ctx.translate(wx, wy);
+    // Readable or absent, again: a pill that passed the 0.32 gate
+    // repaints near-solid, or its own inline copy ghosts through the
+    // top plate as a double image. Far icon discs keep their fade.
+    ctx.globalAlpha = (q.kind === 'sign' && !q.named) ? q.alpha : 0.78 + 0.22 * q.alpha;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (q.kind === 'sign') {
+      // Survey stake board/disc, repainted whole over the crop rows.
+      ctx.font = '800 12.5px system-ui, sans-serif';
+      const bw = q.named ? ctx.measureText(q.label).width + 26 : 38;
+      ctx.fillStyle = '#fbf3e2'; ctx.beginPath();
+      if (q.named) ctx.roundRect(-bw / 2, -17, bw, 34, 7);
+      else ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      ctx.fill(); ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#6a4a28';
+      if (q.named) ctx.fillText(q.label, 0, 0.5);
+      else { ctx.font = '17px system-ui, sans-serif'; ctx.fillText(q.label.split(' ')[0], 0, 1); }
+    } else if (q.kind === 'board') {
+      // Village plot board: name over price/era, repainted whole.
+      const titlePx = q.fontPx || 13;
+      ctx.font = `700 ${titlePx - 1}px system-ui, sans-serif`;
+      const subW = q.sub ? ctx.measureText(q.sub).width + 24 : 0;
+      ctx.font = `800 ${titlePx}px system-ui, sans-serif`;
+      const bw = Math.max(104, ctx.measureText(q.label).width + 24, subW);
+      const bh = q.h || (q.sub ? 44 : 30);
+      ctx.fillStyle = '#f3e5c3'; ctx.beginPath();
+      ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 8); ctx.fill();
+      ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#5a4020';
+      ctx.fillText(q.label, 0, q.sub ? -bh / 4 : 0.5);
+      if (q.sub) {
+        ctx.font = `700 ${titlePx - 1}px system-ui, sans-serif`;
+        ctx.fillStyle = '#8a6a3a'; ctx.fillText(q.sub, 0, bh / 4 + 2);
+      }
+    } else {
+      ctx.font = `800 ${q.fontPx}px system-ui, sans-serif`;
+      const lw = ctx.measureText(q.label).width + 22;
+      const lh = q.fontPx + 15;
+      ctx.fillStyle = 'rgba(16,24,20,0.94)';
+      ctx.beginPath(); ctx.roundRect(-lw / 2, -lh / 2, lw, lh, 9); ctx.fill();
+      if (q.ready) { ctx.strokeStyle = '#ffd873'; ctx.lineWidth = 1.6; ctx.stroke(); }
+      ctx.fillStyle = q.ready ? '#ffd873' : '#ffe9a8';
+      ctx.fillText(q.label, 0, 0.5);
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function labelFade(label, dx = 0, dy = -138, queueTop = true) {
   const cam = state.labelCam; if (!cam) return 1;
   const m = ctx.getTransform();
   // True centre: every call site passes its pill's own centre in local
@@ -10117,6 +10182,27 @@ function labelFade(label, dx = 0, dy = -138) {
   }
   for (const c of signCells) if (hits(c)) return 0; // pill vs plot sign
   labelCells.push({ l: pillL, r: pillR, t: pillT, b: pillB, prio });
+  if (queueTop) { // village boards queue themselves, price line and all
+    const fontPx = parseFloat((/([\d.]+)px/.exec(ctx.font) || [0, 12.5])[1]);
+    labelQueue.push({ kind: 'pill', label, x: sx, y: sy, alpha, fontPx, ready });
+  }
+  return alpha;
+}
+
+// Founder's boards obey the same discipline: the watchtower, wonder,
+// outpost, homestead, starport and railway plot boards used to paint
+// at any distance, over neighbours and under later scenery — the
+// cover's 'Watchtower plo' was one. claimBoard claims the board's
+// true centre through labelFade and queues both lines for the top
+// layer; the caller sets its title font first and multiplies alpha.
+function claimBoard(label, sub, dy, h) {
+  const alpha = labelFade(label, 0, dy, false);
+  if (alpha > 0) {
+    const m = ctx.getTransform();
+    const fontPx = parseFloat((/([\d.]+)px/.exec(ctx.font) || [0, 13])[1]);
+    labelQueue.push({ kind: 'board', label: label.replace(/ — plot$/, ''), sub, h, fontPx,
+      x: (m.e + m.c * dy) / DPR, y: (m.f + m.d * dy) / DPR, alpha });
+  }
   return alpha;
 }
 
@@ -10151,6 +10237,7 @@ function plotSign(label, cx, cy) {
   for (const c of labelCells) // a stake never stands through a name pill
     if (L < c.r + 6 && R > c.l - 6 && T < c.b + 6 && B > c.t - 6) return;
   signCells.push({ l: L, r: R, t: T, b: B });
+  labelQueue.push({ kind: 'sign', label, x: sx, y: sy, alpha, named });
   const keep = ctx.globalAlpha;
   ctx.globalAlpha = keep * alpha;
   ctx.fillStyle = '#6e4a2c'; ctx.fillRect(cx - 4, cy + 12, 8, 26); // stake post
@@ -10178,6 +10265,7 @@ function render(time) {
   state.labelCam = { camX, camY, zoom }; // Quiet Labels measure from here
   labelCells.length = 0; // One Label, One Place: fresh screen budget
   signCells.length = 0; // Survey stakes claim their ground the same way
+  labelQueue.length = 0; // Labels on Top: repaint after the sorted world
   ctx.fillStyle = '#4f9159'; ctx.fillRect(0, 0, W, H);
   ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY);
@@ -10560,6 +10648,7 @@ function render(time) {
     const dy = state.dive.active ? 16 : state.boat.boarded ? -26 : state.horse.mounted ? -34 : 0;
     S.drawHeroBeacon(ctx, { ...state.player, y: state.player.y + dy }, time);
   }
+  drawLabelTopLayer(); // Labels on Top: no roof or crop truncates a name
 
   // Particles and birds above the world.
   for (const pt of particles) {
@@ -10838,13 +10927,16 @@ function drawStation(st, time, lit) {
     ctx.moveTo(-72, 26); ctx.lineTo(-72, -84); ctx.moveTo(72, 26); ctx.lineTo(72, -84);
     ctx.moveTo(-88, -84); ctx.lineTo(88, -84); ctx.moveTo(-72, -20); ctx.lineTo(72, -20);
     ctx.stroke();
+    ctx.font = '800 16px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard('🚂 VALE RAILWAY',
+      'Steppe · Ember · Windmill · Tree · Harbor', -111, 42);
     ctx.fillStyle = '#f3e5c3'; ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(-96, -132, 192, 42, 9); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 16px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText('🚂 VALE RAILWAY', 0, -114);
     ctx.font = '700 12.5px system-ui, sans-serif'; ctx.fillStyle = '#8a6a3a';
     ctx.fillText('Steppe · Ember · Windmill · Tree · Harbor', 0, -97);
-    ctx.restore(); return;
+    ctx.globalAlpha = 1; ctx.restore(); return;
   }
   // Platform, canopy, sign, lanterns.
   ctx.fillStyle = '#c9b18a'; ctx.beginPath(); ctx.roundRect(-112, 8, 224, 30, 8); ctx.fill();
@@ -10858,10 +10950,13 @@ function drawStation(st, time, lit) {
   ctx.strokeStyle = 'rgba(70,44,24,0.65)'; ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.moveTo(-122, -70); ctx.lineTo(0, -106); ctx.lineTo(122, -70); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-104, -58); ctx.lineTo(104, -58); ctx.stroke();
+  ctx.font = '800 14.5px system-ui, sans-serif';
+  ctx.globalAlpha *= claimBoard('🚉 ' + st.name.replace(' Station', ''), '', -37, 30);
   ctx.fillStyle = '#f3e5c3'; ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.roundRect(-92, -52, 184, 30, 8); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 14.5px system-ui, sans-serif';
+  ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
   ctx.fillText('🚉 ' + st.name.replace(' Station', ''), 0, -32);
+  ctx.globalAlpha = 1;
   for (const px of [-92, 92]) {
     const g = ctx.createRadialGradient(px, -44, 2, px, -44, lit ? 62 : 26);
     g.addColorStop(0, lit ? 'rgba(255,214,130,0.85)' : 'rgba(255,230,170,0.4)');
@@ -11120,7 +11215,8 @@ function drawBuilding(ctx, b, time) {
     // cover). Near enough to build, clear of HUD and neighbours, or
     // the dashed plot and stake alone mark the ground.
     ctx.font = '800 13px system-ui, sans-serif';
-    ctx.globalAlpha *= labelFade(`${b.name} — plot`, 0, -68);
+    ctx.globalAlpha *= claimBoard(`${b.name} — plot`,
+      `${b.coins}c${b.essence ? ` + ${b.essence}e` : ''} · ${b.era}`, -68, 36);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-52, -86, 104, 36, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
@@ -11206,11 +11302,13 @@ function drawWatchTower(t, time, lit) {
     ctx.moveTo(-34, 4); ctx.lineTo(-26, -96); ctx.moveTo(34, 4); ctx.lineTo(26, -96);
     ctx.moveTo(-30, -48); ctx.lineTo(30, -48); ctx.moveTo(-27, -96); ctx.lineTo(27, -96);
     ctx.stroke();
+    ctx.font = '800 12.5px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard('🏰 Watchtower plot', '', -118, 28);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-58, -132, 116, 28, 8); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 12.5px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText('🏰 Watchtower plot', 0, -114);
-    ctx.restore(); return;
+    ctx.globalAlpha = 1; ctx.restore(); return;
   }
   // Stone shaft with a warm lit window.
   const sg = ctx.createLinearGradient(-34, 0, 34, 0);
@@ -11550,7 +11648,7 @@ function drawMarket(m, time, lit) {
     const board = `${g.icon} ${g.name} @ ${marketPrice(m, g)}c · held ${state.market.cargo[g.id] || 0} · Q cycle`;
     ctx.font = '800 15px system-ui, sans-serif';
     const bw = ctx.measureText(board).width + 26;
-    ctx.globalAlpha *= labelFade(board, 0, -201); // census board claims its rect too
+    ctx.globalAlpha *= labelFade(board, 0, -181); // census board claims its rect too
     ctx.fillStyle = 'rgba(58,38,18,0.92)';
     ctx.beginPath(); ctx.roundRect(-bw / 2, -196, bw, 30, 8); ctx.fill();
     ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 2; ctx.stroke();
@@ -12178,7 +12276,7 @@ function drawPlant(pl, time, lit) {
       : `⚡ ${pl.mw}MW when raised · ${costText(pl.cost, pl.coins)} + ${pl.essence} essence · ${pl.note}`;
     ctx.font = '800 15px system-ui, sans-serif';
     const bw = ctx.measureText(board).width + 26;
-    ctx.globalAlpha *= labelFade(board, 0, -201); // census board claims its rect too
+    ctx.globalAlpha *= labelFade(board, 0, -237); // census board claims its rect too
     ctx.fillStyle = 'rgba(58,38,18,0.92)';
     ctx.beginPath(); ctx.roundRect(-bw / 2, -252, bw, 30, 8); ctx.fill();
     ctx.strokeStyle = pl.color; ctx.lineWidth = 2; ctx.stroke();
@@ -12373,13 +12471,16 @@ function drawWonder(w, time, lit) {
     for (const sx of [-110, -38, 38, 110]) { ctx.beginPath(); ctx.moveTo(sx, 18); ctx.lineTo(sx, -96 - (Math.abs(sx) < 50 ? 34 : 0)); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(-122, -92); ctx.lineTo(122, -92); ctx.moveTo(-52, -128); ctx.lineTo(52, -128); ctx.stroke();
     ctx.fillStyle = '#6a4a28'; ctx.fillRect(-4, -52, 8, 72);
+    ctx.font = '800 16px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard(`🏛 ${w.icon} ${w.name} plot`,
+      `raise: ${w.coins}c + ${w.essence}e + ${w.stockN}${RES_ICON[w.res]} stock`, -170, 52);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-128, -196, 256, 52, 9); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 16px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText(`🏛 ${w.icon} ${w.name} plot`, 0, -174);
     ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = '#8a6a3a';
     ctx.fillText(`raise: ${w.coins}c + ${w.essence}e + ${w.stockN}${RES_ICON[w.res]} stock`, 0, -154);
-    ctx.restore(); return;
+    ctx.globalAlpha = 1; ctx.restore(); return;
   }
   if (lit) { // every wonder burns a welcome light after dark
     const g = ctx.createRadialGradient(0, -150, 6, 0, -150, 230);
@@ -12538,13 +12639,16 @@ function drawOutpost(ctx, o, time, lit) {
     ctx.strokeStyle = o.color; ctx.lineWidth = 3.5; ctx.setLineDash([10, 8]);
     ctx.beginPath(); ctx.ellipse(0, 26, 196, 46, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#6a4a28'; ctx.fillRect(-4, -58, 8, 84);
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard('🏕 ' + o.name + ' plot',
+      `found: ${o.coins}c + ${o.stockN}${RES_ICON[o.res]} stock · +${o.pop} pop`, -80, 48);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-96, -104, 192, 48, 9); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText('🏕 ' + o.name + ' plot', 0, -82);
     ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = '#8a6a3a';
     ctx.fillText(`found: ${o.coins}c + ${o.stockN}${RES_ICON[o.res]} stock · +${o.pop} pop`, 0, -64);
-    ctx.restore();
+    ctx.globalAlpha = 1; ctx.restore();
     return;
   }
   // A living town: plaza, two painted houses, market stall, lanterns, campfire.
@@ -12739,13 +12843,15 @@ function drawHomestead(time, lit) {
     const wav = Math.sin(time * 3) * 4;
     ctx.fillStyle = '#e8843c';
     ctx.beginPath(); ctx.moveTo(0, -132); ctx.lineTo(38 + wav, -124); ctx.lineTo(0, -114); ctx.closePath(); ctx.fill();
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard('🏠 HOMESTEAD PLOT', 'build your own home here', -79, 38);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-96, -96, 192, 34, 9); ctx.fill();
     ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center';
     ctx.fillText('🏠 HOMESTEAD PLOT', 0, -80);
     ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#8a6a3a';
     ctx.fillText('build your own home here', 0, -66);
-    ctx.restore(); return;
+    ctx.globalAlpha = 1; ctx.restore(); return;
   }
   const w = def.w, wallH = 54 + st * 18, roofH = 40 + st * 7;
   // Garden rows east of the house (stage 2+), sunflowers nodding.
@@ -12919,13 +13025,15 @@ function drawStarport(time, lit) {
     const wav = Math.sin(time * 3) * 4;
     ctx.fillStyle = '#7a6fd0';
     ctx.beginPath(); ctx.moveTo(0, -182); ctx.lineTo(42 + wav, -173); ctx.lineTo(0, -162); ctx.closePath(); ctx.fill();
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.globalAlpha *= claimBoard('🌕 LANTERN STARPORT', 'found the Lunar Colony here', -109, 38);
     ctx.fillStyle = '#f3e5c3'; ctx.beginPath(); ctx.roundRect(-128, -128, 256, 38, 9); ctx.fill();
     ctx.strokeStyle = '#5a6a8a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#2c3a5a'; ctx.textAlign = 'center'; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillStyle = '#2c3a5a'; ctx.textAlign = 'center';
     ctx.fillText('🌕 LANTERN STARPORT', 0, -110);
     ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#5a6a8a';
     ctx.fillText('found the Lunar Colony here', 0, -95);
-    ctx.restore(); return;
+    ctx.globalAlpha = 1; ctx.restore(); return;
   }
   // Habitat domes: one more roof on the moon-road per module.
   const domeSpots = [[-172, 4, 68], [172, 6, 64], [-98, -16, 52], [104, -18, 50], [0, 24, 66]];

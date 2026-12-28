@@ -107,7 +107,17 @@ and a nine-chapter quest chain that takes you across the whole map.
   budget but never draws through a working place's pill, and name
   pills, plot stakes, village building boards, NPC name plates and
   boss names all claim against each other — readable or absent,
-  never half-legible.
+  never half-legible. **Labels on Top**: claiming a rectangle only
+  stops pills overlapping each other; painted inline in the y-sorted
+  world, a pill could still be truncated by a roof, crop row or
+  caravan drawn after it (the cover once read "antern Tower" and
+  "Watchtower plo"). Every label that earns its ink now queues and
+  repaints once after the sorted world, with the hero beacon and
+  before the HUD, near-solid so its inline copy never ghosts
+  through — and the founder's boards that bypassed the discipline
+  entirely (watchtower, wonder, outpost, homestead, starport,
+  railway, station) claim their true centre and both lines the
+  same way, census boards included.
 - **Breathing HUD**: the left-hand tower — civilization, meal, Vale
   Ledger — is fully present while you stand, talk or read, softens as
   you walk, and slides away to a ghost at a sprint or on any mount, so
