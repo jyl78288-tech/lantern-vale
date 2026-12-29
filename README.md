@@ -68,6 +68,14 @@ and a nine-chapter quest chain that takes you across the whole map.
   boat, rail, cableway, balloon and dragon while wind streaks rake
   the frame edges and look-ahead grows with velocity. Wheel zoom
   still rides on top.
+- **The Lantern Thread**: the golden route to your quest, readable
+  at a glance. Shafted gold arrows with a dark casing drift along
+  the curve toward the objective — turned along its true tangent so
+  direction cannot flip in the eye, laid at a constant rhythm from
+  your feet however far the quest lies (tightening for a short hop),
+  painted over roofs and crop rows but under the name labels, with
+  the objective star ringed above its pillar of light. The minimap
+  dash wears the same casing. `R` hides the thread.
 - **Quiet Labels**: sixty living systems, one readable meadow. Name
   pills earn their ink by distance — survey plots speak only when you
   are near enough to build, working places fade past a meadow, and

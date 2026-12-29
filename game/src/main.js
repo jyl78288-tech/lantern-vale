@@ -10076,6 +10076,73 @@ const LABEL_BUDGET = 8;
 // The inline pill still draws underneath; the top copy sits on the
 // exact claimed centre, so the two read as one plate.
 const labelQueue = []; // {kind,label,x,y,alpha,fontPx,ready,named} screen px
+// The Lantern Thread: the golden route, readable at a glance. The old
+// trail was twenty-six 7px triangles pointing up, painted under the
+// y-sorted world — a roof, sunflower row or caravan swallowed it, and
+// spread over a whole cross-vale curve the chevrons near the bearer
+// stood hundreds of paces apart, so the cover showed no route at all.
+// Now the thread paints after the sorted world with the hero beacon
+// (under the labels, which still speak last): shafted arrows twice
+// the size, turned along the curve's true tangent so direction
+// cannot flip in the eye, dark-cased gold that survives pale road
+// and dark pine alike, laid at a constant 84-pace rhythm from the
+// bearer's feet for the first thousand paces however far the quest
+// lies, tightening when the objective is near so a 21m hop still
+// shows its thread. The objective pillar and star ride the same
+// layer, the star ringed so it reads over any roof.
+function drawRouteThread(time, inView) {
+  if (!state.routeOn || !state.started || state.won) return;
+  const p = state.player, o = state.objective;
+  const mx = (p.x + o.x) / 2, my = Math.min(p.y, o.y) - 130;
+  const pt = (t) => [(1 - t) ** 2 * p.x + 2 * (1 - t) * t * mx + t * t * o.x,
+                     (1 - t) ** 2 * p.y + 2 * (1 - t) * t * my + t * t * o.y];
+  // Arc-length table so the rhythm is in paces, not curve parameter.
+  const N = 72, cum = [0];
+  for (let i = 1; i <= N; i++) {
+    const [ax, ay] = pt((i - 1) / N), [bx, by] = pt(i / N);
+    cum.push(cum[i - 1] + Math.hypot(bx - ax, by - ay));
+  }
+  const total = cum[N];
+  if (total > 90) {
+    const step = Math.max(46, Math.min(84, total / 4));
+    const flow = (time * 46) % step; // arrows drift toward the quest
+    for (let sPos = 54 + flow; sPos < Math.min(total - 34, 1080); sPos += step) {
+      let i = 1; while (cum[i] < sPos) i++;
+      const t = (i - 1 + (sPos - cum[i - 1]) / Math.max(1, cum[i] - cum[i - 1])) / N;
+      const [x, y] = pt(t), [qx, qy] = pt(Math.min(1, t + 0.012));
+      if (!inView(x, y)) continue;
+      const fade = clamp((1080 - sPos) / 260, 0.25, 1);
+      const bob = Math.sin(time * 4.2 - sPos * 0.05) * 3;
+      ctx.save();
+      ctx.translate(x, y - 14 + bob);
+      ctx.rotate(Math.atan2(qy - y, qx - x));
+      ctx.globalAlpha = fade;
+      // Shafted arrow, dark casing first: direction reads at judge size.
+      ctx.beginPath();
+      ctx.moveTo(17, 0); ctx.lineTo(2, -11); ctx.lineTo(2, -4.5); ctx.lineTo(-14, -4.5);
+      ctx.lineTo(-14, 4.5); ctx.lineTo(2, 4.5); ctx.lineTo(2, 11); ctx.closePath();
+      ctx.fillStyle = '#ffd23c'; ctx.fill();
+      ctx.strokeStyle = 'rgba(43,30,8,0.9)'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,246,214,0.95)';
+      ctx.beginPath(); ctx.arc(6, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Objective beacon pillar of light, star ringed over any roof.
+  if (inView(o.x, o.y - 130)) {
+    const g = ctx.createLinearGradient(0, o.y - 280, 0, o.y);
+    g.addColorStop(0, 'rgba(255,220,110,0)'); g.addColorStop(1, 'rgba(255,220,110,0.42)');
+    ctx.fillStyle = g; ctx.fillRect(o.x - 18, o.y - 280, 36, 280);
+    const sy = o.y - 124 + Math.sin(time * 3.6) * 7;
+    ctx.strokeStyle = 'rgba(255,210,60,0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(o.x, sy - 12, 27 + Math.sin(time * 3.6) * 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = '800 38px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(43,30,8,0.85)';
+    ctx.strokeText('★', o.x, sy);
+    ctx.fillStyle = '#ffd23c'; ctx.fillText('★', o.x, sy);
+  }
+}
 function drawLabelTopLayer() {
   const cam = state.labelCam; if (!cam || !labelQueue.length) return;
   for (const q of labelQueue) {
@@ -10322,28 +10389,8 @@ function render(time) {
     ctx.beginPath(); ctx.moveTo(x - 16 + wob, y); ctx.lineTo(x + 16 + wob, y); ctx.stroke();
   }
 
-  // Golden route trail in the world: pulsing chevrons to the objective.
-  if (state.routeOn && state.started && !state.won) {
-    const p = state.player, o = state.objective;
-    const mx = (p.x + o.x) / 2, my = Math.min(p.y, o.y) - 130;
-    for (let i = 1; i <= 26; i++) {
-      const t = ((i / 26) + (time * 0.045) % (1 / 26)) % 1;
-      const x = (1 - t) ** 2 * p.x + 2 * (1 - t) * t * mx + t * t * o.x;
-      const y = (1 - t) ** 2 * p.y + 2 * (1 - t) * t * my + t * t * o.y;
-      if (!inView(x, y) || dist(x, y, p.x, p.y) < 60) continue;
-      const s = 7 + Math.sin(time * 5 - i) * 2;
-      ctx.fillStyle = 'rgba(255,210,60,0.92)';
-      ctx.save(); ctx.translate(x, y - 8 - Math.sin(time * 4 - i * 0.8) * 4);
-      ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.72, s * 0.6); ctx.lineTo(-s * 0.72, s * 0.6); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    // Objective beacon pillar of light.
-    const g = ctx.createLinearGradient(0, o.y - 260, 0, o.y);
-    g.addColorStop(0, 'rgba(255,220,110,0)'); g.addColorStop(1, 'rgba(255,220,110,0.4)');
-    ctx.fillStyle = g; ctx.fillRect(o.x - 17, o.y - 260, 34, 260);
-    ctx.fillStyle = '#ffd23c'; ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('★', o.x, o.y - 118 + Math.sin(time * 3.6) * 7);
-  }
+  // The Lantern Thread (golden route) paints after the sorted world
+  // with the hero beacon — see drawRouteThread below.
 
   // Landmark light pillars: every great place throws a coloured shaft into
   // the sky, so the horizon itself pulls you across the vale. Faint by day,
@@ -10648,6 +10695,7 @@ function render(time) {
     const dy = state.dive.active ? 16 : state.boat.boarded ? -26 : state.horse.mounted ? -34 : 0;
     S.drawHeroBeacon(ctx, { ...state.player, y: state.player.y + dy }, time);
   }
+  drawRouteThread(time, inView); // Lantern Thread: route over the sorted world
   drawLabelTopLayer(); // Labels on Top: no roof or crop truncates a name
 
   // Particles and birds above the world.

@@ -763,9 +763,13 @@ export function drawMinimap(ctx, W, state, terrain, time) {
   };
   if (state.routeOn) {
     const [ox, oy] = rim(state.objective.x, state.objective.y);
-    ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
-    ctx.lineDashOffset = -time * 22;
     const [rx, ry] = plot(p.x, p.y, false);
+    // Lantern Thread on the minimap too: dark casing under the gold
+    // dash, so the route survives pale road and bright water alike.
+    ctx.setLineDash([6, 5]); ctx.lineDashOffset = -time * 22; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(43,30,8,0.85)'; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(ox, oy); ctx.stroke();
+    ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(ox, oy); ctx.stroke(); ctx.setLineDash([]);
   }
   for (const w of WAYSTONES) {
