@@ -388,6 +388,13 @@ export function drawHud(ctx, W, H, state, minimap, time) {
                    : "🐟 Six smokehouse plots — keep the catch"; })(),
         frac: state.smoke ? (state.smoke.built || []).length / 6 : 0,
         col: '#b08a5a', hot: !!(state.smoke && (state.smokeDefs || []).some((k) => state.smoke.built.includes(k.id) && (state.smoke.cure[k.id] || 0) >= 1)) },
+      { label: (() => { const bl = state.bell || { built: [], tune: {}, peals: 0 };
+                 const ready = (state.bellDefs || []).filter((k) => bl.built.includes(k.id) && (bl.tune[k.id] || 0) >= 1).length;
+                 return bl.built.length
+                   ? `🔔 Bell towers ${bl.built.length}/6 · peals ${bl.peals || 0} · wider PERFECT${ready ? ` · 🔔 ${ready} tuned!` : ''}`
+                   : "🔔 Six bell tower plots — keep vale time"; })(),
+        frac: state.bell ? (state.bell.built || []).length / 6 : 0,
+        col: '#c9973f', hot: !!(state.bell && (state.bellDefs || []).some((k) => state.bell.built.includes(k.id) && (state.bell.tune[k.id] || 0) >= 1)) },
       { label: (() => { const c = state.colossus || { shards: 0, rides: 0, bells: 0 };
                  return c.riding
                    ? `🏮 Riding Tallow → ${state.colossusNext || 'the vale'} · Space bell · shards ${c.shards || 0}`
@@ -1274,6 +1281,19 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🐟', x, y + 0.5);
   }
+  // Bell tower pins: bell icon in each tone colour,
+  // gold once the tuning is done.
+  for (const k of state.bellDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.bell && state.bell.built.includes(k.id);
+    const ready = built && (state.bell.tune[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔔', x, y + 0.5);
+  }
   // Tallow pin: the Walking Lantern himself, gold-ringed and pulsing,
   // so the giant is findable from any region.
   if (state.colossus && Math.hypot(state.colossus.x - vx, state.colossus.y - vy) <= VIEW) {
@@ -2089,6 +2109,24 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const X = mx + sm0.x * sx, Y = my + sm0.y * sy;
     const works = state.smoke ? (state.smoke.built || []).length : 0;
     mapPill('Smokehouses ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Bell towers on the parchment: bell pins in six tone colours,
+  // count under the Ember Dawn Bell Tower.
+  if ((state.bellDefs || []).length) {
+    for (const k of state.bellDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.bell && state.bell.built.includes(k.id);
+      const ready = built && (state.bell.tune[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🔔', X, Y + 1);
+    }
+    const bl0 = state.bellDefs[0];
+    const X = mx + bl0.x * sx, Y = my + bl0.y * sy;
+    const works = state.bell ? (state.bell.built || []).length : 0;
+    mapPill('Bell towers ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Tallow on the parchment: one great gold lantern pin wherever the
   // giant currently strides, labelled with his next stop.

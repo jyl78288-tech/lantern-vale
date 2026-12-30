@@ -755,6 +755,19 @@ and a nine-chapter quest chain that takes you across the whole map.
   house standing. Smoker families settle by the racks, and all
   six raised make you Master of the Smoke, pinned in their fish
   colours on both maps — the sixty-third living system.
+- **Bell Towers of the Vale** — civilization learns to keep time
+  together. Six bell towers ring six tones (Ember Dawn, Pinewood
+  Vesper, Starfall Chime, Crystal Peal, Harbor Fog, Amber
+  Harvest): bronze bells swing in open belfries, sound rings roll
+  over the rooftops, the ringer hauls the rope below — mine
+  bronze, sawmill beams and inn ringers feed the peal, autumn
+  hurries every tower, and a full peal rung then pays the harvest
+  premium. E swings the bell to hurry the tuning. Every tower
+  raised also teaches YOUR heart the vale's time: the PERFECT
+  heartbeat window widens per tower standing. Bell-ringer
+  families settle by the ropes, and all six raised make you
+  Master of the Bells, pinned in their tone colours on both
+  maps — the sixty-fourth living system.
 - **The Breathing Vale** — the land is alive and it breathes. Every
   ninety seconds the vale completes one breath: INHALE draws mist and
   water up the shore and the beasts hold back, HELD SILENCE freezes
