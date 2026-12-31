@@ -111,6 +111,7 @@ const state = {
   glasshouse: { built: [], grow: {}, crates: 0, collects: 0, earned: 0, misted: 0, mistAt: 0 },
   smoke: { built: [], cure: {}, crates: 0, collects: 0, earned: 0, stoked: 0, stokeAt: 0 },
   bell: { built: [], tune: {}, peals: 0, collects: 0, earned: 0, swung: 0, swingAt: 0 },
+  newyear: { built: [], fill: {}, releases: 0, collects: 0, earned: 0, fanned: 0, fanAt: 0 },
   colossus: { x: 1250, y: 2280, wp: 1, facing: 1, phase: 0, riding: false, seen: false, rides: 0, bells: 0, bellAt: 0, shards: 0, shardT: 8, stepT: 0, printSide: 1, prints: [], drops: [] },
   resonance: { mode: {}, tuned: 0, switches: 0, form: 'ember', formSwitches: 0, poi: [] },
   tide: { t: 0, cycles: 0, lens: false, lensUses: 0, echoes: [], crits: 0, pulseDodges: 0, sand: 1, warned: false, flow: 0, flowT: 0, flowX: 884, flowY: 2151, silences: 0, settles: 0, ambushes: 0 },
@@ -8001,6 +8002,230 @@ function drawBell(k, time, lit) {
   ctx.restore();
 }
 
+// New Year Sky Lanterns of the Vale: civilization learns to wish
+// together. Six sky-lantern terraces send six wishes up — Ember
+// Hearthwish, Pinewood Longlife, Starfall Brightpath, Crystal
+// Clearheart, Harbor Safevoyage and Amber Fullbarn — paper
+// lanterns swelling over the terrace rails while the keeper
+// brushes the wish onto the next skin. Press paper, dye colours
+// and chandler flame feed the rising, winter hurry lifts every
+// lantern sooner and a full wish released then pays the winter
+// premium. E fans the flame to hurry the filling, and every
+// terrace standing hangs a kinder light over the vale: night
+// wisps drift slower toward your lantern per terrace. Lantern-
+// keeper families settle by the rails, all six make you Master
+// of the New Year, and both maps pin every terrace in its wish
+// colour.
+const SKY_LANTERNS = [
+  { id: 'ember-sky',   name: 'Ember Hearthwish Terrace',   wish: 'Hearthwish',  icon: '🔥', x: 1150, y: 2750, coins: 90,  cost: { timber: 3, wheat: 2 },   color: '#e05a3c' },
+  { id: 'pine-sky',    name: 'Pinewood Longlife Terrace',  wish: 'Longlife',    icon: '🌲', x: 450, y: 950,  coins: 100, cost: { timber: 5, wheat: 1 },   color: '#2e7d5b' },
+  { id: 'star-sky',    name: 'Starfall Brightpath Terrace', wish: 'Brightpath', icon: '⭐', x: 2650, y: 700,  coins: 135, cost: { timber: 3, crystal: 2 }, color: '#7a6fd0' },
+  { id: 'crystal-sky', name: 'Crystal Clearheart Terrace', wish: 'Clearheart',  icon: '💎', x: 3850, y: 850,  coins: 170, cost: { timber: 3, crystal: 3 }, color: '#35b5a8' },
+  { id: 'harbor-sky',  name: 'Harbor Safevoyage Terrace',  wish: 'Safevoyage',  icon: '⚓', x: 3100, y: 2350, coins: 140, cost: { timber: 4, iron: 2 },    color: '#2a9db8' },
+  { id: 'amber-sky',   name: 'Amber Fullbarn Terrace',     wish: 'Fullbarn',    icon: '☀️', x: 2250, y: 2950, coins: 130, cost: { timber: 3, wheat: 3 },   color: '#d99a2e' },
+];
+state.newyearDefs = SKY_LANTERNS; // HUD ledger + both maps' pins
+const skyBuilt = (k) => state.newyear.built.includes(k.id);
+// Press paper, dye colours and chandler flame feed the rising;
+// winter hurry lifts every lantern sooner.
+function newyearBoost() {
+  return (1 + state.press.built.length * 0.04 + state.dye.built.length * 0.03 + state.chandle.built.length * 0.04)
+    * (seasonOf(state.day).id === 'winter' ? 1.3 : 1);
+}
+function newyearLabel(k) {
+  const K = state.newyear;
+  if (!skyBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.wish} wish, slower night wisps)`;
+  const f = K.fill[k.id] || 0;
+  if (f >= 1) return `E — release the ${k.wish} sky lantern at ${k.name} 🏮 (wishes ${K.releases} · terraces ${K.built.length}/6${seasonOf(state.day).id === 'winter' ? ' · winter premium!' : ''})`;
+  const cd = Math.ceil(K.fanAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · filling ${Math.floor(f * 100)}% · next fanning in ${cd}s`
+    : `E — fan the flame at ${k.name} 🏮 (hurry the filling · ${Math.floor(f * 100)}%)`;
+}
+function interactNewYear(k) {
+  const K = state.newyear, p = state.player;
+  if (!skyBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then brush the ${k.wish} wish.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.fill[k.id] = 0.25;
+    burst(k.x, k.y - 200, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'sky-terrace');
+    toast(`${k.icon} ${k.name} sends its first ${k.wish} lantern up (${K.built.length}/6)! Morale +3, and night wisps already drift slower toward your light.`, 5.5);
+    achieve('newyear-first', 'First Wish of the Year');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of SKY_LANTERNS) launchFirework(q.x, q.y - 420);
+      toast('🏮✦ ALL SIX SKY-LANTERN TERRACES RISING — hearth, longlife, brightpath, clearheart, safevoyage and fullbarn: the vale wishes one new year together. You are Master of the New Year. +240 coins.', 6.5);
+      achieve('newyear-all', 'Master of the New Year');
+    }
+    return;
+  }
+  if ((K.fill[k.id] || 0) >= 1) {
+    const winter = seasonOf(state.day).id === 'winter';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (winter ? 1.4 : 1));
+    K.fill[k.id] = 0.12; K.releases++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    burst(k.x, k.y - 260, k.color, 44, 200);
+    launchFirework(k.x, k.y - 380);
+    sfx('coin'); sfx('bell'); gainXp(10, 'sky-release');
+    toast(`${k.icon} The ${k.wish} lantern climbs from ${k.name} and the whole vale watches it go: +${pay} coins${winter ? ' (winter premium!)' : ''}, morale +3 · wishes ${K.releases}.`, 5);
+    if (K.collects >= 10) achieve('newyear-release-10', 'Ten Wishes Over the Vale');
+    return;
+  }
+  if (state.elapsed < K.fanAt) {
+    toast(`${k.icon} The ${k.wish} lantern is still filling — ${Math.floor((K.fill[k.id] || 0) * 100)}%. Press paper, dye colours, chandler flame and winter hurry feed the rising.`, 4);
+    sfx('pop'); return;
+  }
+  K.fanAt = state.elapsed + 14; K.fanned++;
+  K.fill[k.id] = Math.min(1, (K.fill[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 160, k.color, 30, 160);
+  sfx('bell'); gainXp(4, 'sky-fan');
+  toast(`🏮 Flame fanned at ${k.name}: the ${k.wish} lantern swells — ${Math.floor(K.fill[k.id] * 100)}%.`, 4.5);
+}
+function updateSkyLanterns(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.newyear, p = state.player;
+  if (!K.built.length) return;
+  const boost = newyearBoost();
+  for (const k of SKY_LANTERNS) {
+    if (!skyBuilt(k)) continue;
+    const f = K.fill[k.id] || 0;
+    if (f >= 1) continue;
+    K.fill[k.id] = Math.min(1, f + dt / 46 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.fill[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.wish} lantern is full at ${k.name} — E to release the wish${seasonOf(state.day).id === 'winter' ? ' at the winter premium' : ''}!`, 3.4);
+  }
+}
+function drawSkyLantern(k, time, lit) {
+  const built = skyBuilt(k);
+  const f = state.newyear.fill[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(243,232,216,0.55)' : 'rgba(243,232,216,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Folded paper lanterns stacked for the season, plot or terrace.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 30;
+    ctx.fillStyle = '#f6e3c2'; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.ellipse(bx, 40, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(bx, 40, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    for (const sx of [-70, 70]) {
+      ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx, 46); ctx.lineTo(sx, -120); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-70, -120); ctx.lineTo(70, -120); ctx.stroke();
+    plotSign(`${k.icon} SKY LANTERN PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -190, 6, 0, -190, 320);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.55)' : 'rgba(255,224,170,0.32)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -190, 320, 0, Math.PI * 2); ctx.fill();
+    }
+    // Terrace deck, rails and the wish-ribbon poles.
+    ctx.fillStyle = 'rgba(24,20,30,0.28)';
+    ctx.beginPath(); ctx.ellipse(10, 52, 150, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a87c50';
+    ctx.beginPath(); ctx.roundRect(-140, 6, 280, 44, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,60,34,0.55)'; ctx.lineWidth = 2;
+    for (let i = 1; i < 7; i++) { ctx.beginPath(); ctx.moveTo(-140 + i * 40, 8); ctx.lineTo(-140 + i * 40, 48); ctx.stroke(); }
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(-146, -2, 292, 12, 6); ctx.fill();
+    for (const px of [-128, 128]) {
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(px - 4, -168, 8, 168);
+      ctx.fillStyle = k.color;
+      ctx.beginPath(); ctx.moveTo(px, -168); ctx.lineTo(px + (px < 0 ? 34 : -34), -156); ctx.lineTo(px, -144); ctx.closePath(); ctx.fill();
+    }
+    // String lanterns sagging between the poles, lit after dusk.
+    ctx.strokeStyle = 'rgba(90,60,34,0.7)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-128, -160); ctx.quadraticCurveTo(0, -118, 128, -160); ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const t = (i + 0.5) / 7, lx = -128 + t * 256;
+      const ly = -160 + Math.sin(t * Math.PI) * 30 + 12;
+      ctx.fillStyle = lit || ready ? '#ffd98a' : '#f6e3c2';
+      ctx.beginPath(); ctx.ellipse(lx, ly, 10, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = k.color; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    // The great wish lantern swelling on its cradle, higher as it fills.
+    const rise = f * 66 + Math.sin(time * 1.6 + k.x * 0.01) * 5;
+    const cy = -128 - rise, rw = 46 + f * 22, rh = 58 + f * 26;
+    const lg = ctx.createRadialGradient(0, cy, 4, 0, cy, rw * 1.9);
+    lg.addColorStop(0, ready ? 'rgba(255,214,140,0.85)' : 'rgba(255,214,140,0.45)');
+    lg.addColorStop(1, 'rgba(255,214,140,0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, cy, rw * 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ready ? '#ffe3ae' : '#f9e8c8';
+    ctx.beginPath(); ctx.ellipse(0, cy, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = k.color; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(160,90,40,0.45)'; ctx.lineWidth = 1.8;
+    for (const fx of [-0.55, 0, 0.55]) {
+      ctx.beginPath(); ctx.ellipse(fx * rw, cy, rw * 0.34, rh * 0.96, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.font = `${Math.round(22 + f * 10)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, 0, cy);
+    // Cradle posts, flame bowl and the filling gauge on the deck.
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-52, 4); ctx.lineTo(-30, -64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(52, 4); ctx.lineTo(30, -64); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#54402e';
+    ctx.beginPath(); ctx.ellipse(0, -58, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+    const fl = 10 + Math.sin(time * 7 + k.x) * 3 + f * 8;
+    ctx.fillStyle = '#ffb13c';
+    ctx.beginPath(); ctx.ellipse(0, -58 - fl / 2, 8, fl, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(24,18,16,0.55)';
+    ctx.beginPath(); ctx.roundRect(-60, 24, 120, 9, 4); ctx.fill();
+    ctx.fillStyle = ready ? '#ffd23c' : k.color;
+    ctx.beginPath(); ctx.roundRect(-60, 24, 120 * f, 9, 4); ctx.fill();
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏮', 0, cy - rh - 30);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('✦', 0, cy - rh - 60 + Math.sin(time * 3) * 3);
+    }
+    // The keeper brushing the wish onto the next skin.
+    const bob2 = Math.abs(Math.sin(time * 2.4 + k.x * 0.01)) * 3;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(83, 8 - bob2, 18, 42, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(92, -2 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#54402e';
+    ctx.beginPath(); ctx.ellipse(92, -10 - bob2, 13, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(86, 14 - bob2); ctx.lineTo(66, -6 - bob2); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} FULL · ${k.name}`
+    : `${k.icon} ${k.name} · filling ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, -385.5); // Quiet Labels
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, -398, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, -385); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
 // Tallow, the Walking Lantern: the vale's far giant is alive. A stone
 // colossus with a burning lantern for a head strides a twelve-stop
 // circuit through all seven regions — meadow, pinewood, falls, tower,
@@ -8642,6 +8867,7 @@ function nearestInteract() {
   for (const k of GLASSHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'glasshouse', glasshouse: k, label: glasshouseLabel(k) };
   for (const k of SMOKEHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'smoke', smoke: k, label: smokeLabel(k) };
   for (const k of BELL_TOWERS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'bell', bell: k, label: bellLabel(k) };
+  for (const k of SKY_LANTERNS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'newyear', newyear: k, label: newyearLabel(k) };
   for (const h of HEARTSTONES) if (dist(p.x, p.y, h.x, h.y) < 170) return { kind: 'heart', heart: h, label: heartLabel(h) };
   for (const l of CABLEWAYS) {
     if (dist(p.x, p.y, l.ax, l.ay) < 135) return { kind: 'cable', line: l, end: 'a', label: cableLabel(l, 'a') };
@@ -9365,6 +9591,8 @@ function doInteract(it) {
     interactSmoke(it.smoke);
   } else if (it.kind === 'bell') {
     interactBell(it.bell);
+  } else if (it.kind === 'newyear') {
+    interactNewYear(it.newyear);
   } else if (it.kind === 'colossus' || it.kind === 'colossus-off') {
     interactColossus();
   } else if (it.kind === 'heart') {
@@ -9768,6 +9996,7 @@ function update(dt, time) {
   updateGlasshouses(dt);
   updateSmokehouses(dt);
   updateBellTowers(dt);
+  updateSkyLanterns(dt);
   updateColossus(dt);
   updateResonance(dt);
   updateTide(dt);
@@ -9797,7 +10026,7 @@ function update(dt, time) {
     const cap = 12 + BUILDINGS.filter((b) => v.built.includes(b.id)).reduce((a, b) => a + b.pop, 0)
       + v.built.length * 8 + OUTPOSTS.filter(outpostFounded).reduce((a, o) => a + o.pop, 0)
       + WONDERS.filter((w) => wonderBuilt(w.id)).reduce((a, w) => a + w.pop, 0)
-      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families
+      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4 + state.newyear.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families, lantern-keeper families
     v.growthT += dt;
     if (v.growthT > (v.built.includes('school') ? 16 : 26) * (wonderBuilt('gardens') ? 0.65 : 1) * (1 - state.festival.morale / 400) * sawPlankFactor()) {
       v.growthT = 0;
@@ -10194,7 +10423,8 @@ function update(dt, time) {
     for (const w of wisps) {
       w.hurt = Math.max(0, w.hurt - dt);
       const d = dist(w.x, w.y, p.x, p.y) || 1;
-      const sp = dusk ? 96 : -130;
+      // Sky-lantern terraces hang a kinder light: wisps drift slower per terrace.
+      const sp = dusk ? 96 * (1 - state.newyear.built.length * 0.05) : -130;
       w.x += (p.x - w.x) / d * sp * dt + Math.sin(time * 2.2 + w.phase) * 22 * dt;
       w.y += (p.y - w.y) / d * sp * dt + Math.cos(time * 1.9 + w.phase) * 16 * dt;
       if (d < 52 && dusk && perfectDodge('The wisp')) { /* rolled through it */ }
@@ -10798,6 +11028,7 @@ function render(time) {
   for (const k of GLASSHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawGlasshouse(k, time, lit));
   for (const k of SMOKEHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawSmoke(k, time, lit));
   for (const k of BELL_TOWERS) if (inView(k.x, k.y)) add(k.y + 50, () => drawBell(k, time, lit));
+  for (const k of SKY_LANTERNS) if (inView(k.x, k.y)) add(k.y + 50, () => drawSkyLantern(k, time, lit));
   for (const fp of state.colossus.prints) if (inView(fp.x, fp.y)) add(fp.y - 2, () => drawColossusPrint(fp, time));
   for (const dr of state.colossus.drops) if (inView(dr.x, dr.y)) add(dr.y, () => {
     const bob = Math.sin(time * 4 + dr.phase) * 4;
@@ -13683,7 +13914,7 @@ function drawJournal(ctx, W, H) {
   ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = fs(26, 800, 'Georgia, serif'); ctx.fillText('Lantern Journal', W / 2, y + 44 * u);
   ctx.fillStyle = '#8a6a3a';
-  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
+  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🏮 sky terraces ${state.newyear.built.length}/6 · wishes ${state.newyear.releases} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
   let headerSize = 11.5;
   ctx.font = fs(headerSize);
   while (ctx.measureText(journalHeader).width > w - 44 && headerSize > 7) { headerSize -= 0.5; ctx.font = fs(headerSize); }
@@ -13743,6 +13974,7 @@ function applyShot(name) {
     state.bath = { built: ['grove-bath', 'pine-bath', 'amber-bath'], heat: { 'grove-bath': 0.85, 'pine-bath': 0.55, 'amber-bath': 0.4 }, soaks: 5, collects: 5, earned: 140, stoked: 9, stokeAt: 0, mendT: 0 };
     state.glasshouse = { built: ['ember-glasshouse', 'grove-glasshouse', 'amber-glasshouse'], grow: { 'ember-glasshouse': 0.8, 'grove-glasshouse': 0.6, 'amber-glasshouse': 0.45 }, crates: 4, collects: 4, earned: 120, misted: 8, mistAt: 0 };
     state.smoke = { built: ['ember-smoke', 'harbor-smoke', 'amber-smoke'], cure: { 'ember-smoke': 0.8, 'harbor-smoke': 0.6, 'amber-smoke': 0.45 }, crates: 4, collects: 4, earned: 120, stoked: 8, stokeAt: 0 };
+    state.newyear = { built: ['ember-sky', 'pine-sky', 'amber-sky'], fill: { 'ember-sky': 0.8, 'pine-sky': 0.6, 'amber-sky': 0.45 }, releases: 4, collects: 4, earned: 120, fanned: 8, fanAt: 0 };
   } else if (name === 'map') {
     p.x = 2298; p.y = 1809; p.facing = 1; p.angle = 0.25; p.coins = 58; p.shards = 5; p.fireflies = 11; p.level = 3; p.maxHp = 6; p.hp = 6;
     state.discovered = ['village', 'windmill', 'bridge', 'observatory', 'worldtree'];
@@ -14306,6 +14538,24 @@ function applyShot(name) {
     state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the bell tower
     state.camera.x = 1040; state.camera.y = 2400; state.camera.zoom = 0.92;
   }
+  if (name === 'newyear') {
+    p.x = 1222; p.y = 2750; p.facing = 1; p.angle = -Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 6; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 1196; state.pet.y = 2782;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.press.built = ['ember-press', 'grove-press'];
+    state.newyear = { built: ['pine-sky', 'amber-sky', 'harbor-sky', 'ember-sky'],
+      fill: { 'ember-sky': 1, 'pine-sky': 0.55, 'amber-sky': 0.7, 'harbor-sky': 0.4 },
+      releases: 7, collects: 7, earned: 210, fanned: 12, fanAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.8;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the terrace
+    state.camera.x = 1190; state.camera.y = 2700; state.camera.zoom = 0.92;
+  }
   if (name === 'town') {
     p.x = 1006; p.y = 918; p.facing = -1; p.angle = -2.4; p.coins = 240; p.essence = 6;
     p.fireflies = 15; p.level = 6; p.maxHp = 7; p.hp = 7; p.xp = 55;
@@ -14766,6 +15016,7 @@ function saveGame() {
       glasshouse: { built: [...state.glasshouse.built], grow: { ...state.glasshouse.grow }, crates: state.glasshouse.crates, collects: state.glasshouse.collects, earned: state.glasshouse.earned, misted: state.glasshouse.misted },
       smoke: { built: [...state.smoke.built], cure: { ...state.smoke.cure }, crates: state.smoke.crates, collects: state.smoke.collects, earned: state.smoke.earned, stoked: state.smoke.stoked },
       bell: { built: [...state.bell.built], tune: { ...state.bell.tune }, peals: state.bell.peals, collects: state.bell.collects, earned: state.bell.earned, swung: state.bell.swung },
+      newyear: { built: [...state.newyear.built], fill: { ...state.newyear.fill }, releases: state.newyear.releases, collects: state.newyear.collects, earned: state.newyear.earned, fanned: state.newyear.fanned },
       colossus: { x: state.colossus.x, y: state.colossus.y, wp: state.colossus.wp, seen: state.colossus.seen, rides: state.colossus.rides, bells: state.colossus.bells, shards: state.colossus.shards },
       resonance: { mode: { ...state.resonance.mode }, tuned: state.resonance.tuned, switches: state.resonance.switches, form: state.resonance.form, formSwitches: state.resonance.formSwitches, poi: [...state.resonance.poi] },
       tide: { cycles: state.tide.cycles, lensUses: state.tide.lensUses, echoes: [...state.tide.echoes], crits: state.tide.crits, pulseDodges: state.tide.pulseDodges, flow: state.tide.flow, silences: state.tide.silences, settles: state.tide.settles, ambushes: state.tide.ambushes },
@@ -15041,6 +15292,13 @@ function loadGame() {
       peals: clamp(s.bell.peals || 0, 0, 99999), collects: clamp(s.bell.collects || 0, 0, 99999),
       earned: clamp(s.bell.earned || 0, 0, 999999), swung: clamp(s.bell.swung || 0, 0, 99999),
       swingAt: 0,
+    };
+    if (s.newyear) state.newyear = {
+      built: Array.isArray(s.newyear.built) ? [...new Set(s.newyear.built.filter((id) => SKY_LANTERNS.some((k) => k.id === id)))] : [],
+      fill: (s.newyear.fill && typeof s.newyear.fill === 'object') ? s.newyear.fill : {},
+      releases: clamp(s.newyear.releases || 0, 0, 99999), collects: clamp(s.newyear.collects || 0, 0, 99999),
+      earned: clamp(s.newyear.earned || 0, 0, 999999), fanned: clamp(s.newyear.fanned || 0, 0, 99999),
+      fanAt: 0,
     };
     if (s.colossus) Object.assign(state.colossus, {
       x: clamp(s.colossus.x || 1250, 80, WORLD.w - 80), y: clamp(s.colossus.y || 2280, 120, WORLD.h - 60),

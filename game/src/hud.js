@@ -395,6 +395,13 @@ export function drawHud(ctx, W, H, state, minimap, time) {
                    : "🔔 Six bell tower plots — keep vale time"; })(),
         frac: state.bell ? (state.bell.built || []).length / 6 : 0,
         col: '#c9973f', hot: !!(state.bell && (state.bellDefs || []).some((k) => state.bell.built.includes(k.id) && (state.bell.tune[k.id] || 0) >= 1)) },
+      { label: (() => { const ny = state.newyear || { built: [], fill: {}, releases: 0 };
+                 const ready = (state.newyearDefs || []).filter((k) => ny.built.includes(k.id) && (ny.fill[k.id] || 0) >= 1).length;
+                 return ny.built.length
+                   ? `🏮 Sky terraces ${ny.built.length}/6 · wishes ${ny.releases || 0} · slower wisps${ready ? ` · 🏮 ${ready} full!` : ''}`
+                   : "🏮 Six sky-lantern plots — wish together"; })(),
+        frac: state.newyear ? (state.newyear.built || []).length / 6 : 0,
+        col: '#e08a3c', hot: !!(state.newyear && (state.newyearDefs || []).some((k) => state.newyear.built.includes(k.id) && (state.newyear.fill[k.id] || 0) >= 1)) },
       { label: (() => { const c = state.colossus || { shards: 0, rides: 0, bells: 0 };
                  return c.riding
                    ? `🏮 Riding Tallow → ${state.colossusNext || 'the vale'} · Space bell · shards ${c.shards || 0}`
@@ -1294,6 +1301,19 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🔔', x, y + 0.5);
   }
+  // Sky-lantern terrace pins: lantern icon in each wish colour,
+  // gold once the wish is full.
+  for (const k of state.newyearDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.newyear && state.newyear.built.includes(k.id);
+    const ready = built && (state.newyear.fill[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏮', x, y + 0.5);
+  }
   // Tallow pin: the Walking Lantern himself, gold-ringed and pulsing,
   // so the giant is findable from any region.
   if (state.colossus && Math.hypot(state.colossus.x - vx, state.colossus.y - vy) <= VIEW) {
@@ -2127,6 +2147,24 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const X = mx + bl0.x * sx, Y = my + bl0.y * sy;
     const works = state.bell ? (state.bell.built || []).length : 0;
     mapPill('Bell towers ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
+  // Sky-lantern terraces on the parchment: lantern pins in six wish
+  // colours, count under the Ember Hearthwish Terrace.
+  if ((state.newyearDefs || []).length) {
+    for (const k of state.newyearDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.newyear && state.newyear.built.includes(k.id);
+      const ready = built && (state.newyear.fill[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🏮', X, Y + 1);
+    }
+    const ny0 = state.newyearDefs[0];
+    const X = mx + ny0.x * sx, Y = my + ny0.y * sy;
+    const works = state.newyear ? (state.newyear.built || []).length : 0;
+    mapPill('Sky terraces ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
   // Tallow on the parchment: one great gold lantern pin wherever the
   // giant currently strides, labelled with his next stop.

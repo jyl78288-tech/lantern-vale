@@ -768,6 +768,21 @@ and a nine-chapter quest chain that takes you across the whole map.
   families settle by the ropes, and all six raised make you
   Master of the Bells, pinned in their tone colours on both
   maps — the sixty-fourth living system.
+- **New Year Sky Lanterns of the Vale** — civilization learns to
+  wish together. Six sky-lantern terraces send six wishes up
+  (Ember Hearthwish, Pinewood Longlife, Starfall Brightpath,
+  Crystal Clearheart, Harbor Safevoyage, Amber Fullbarn): paper
+  lanterns swell over the terrace rails, string lanterns sag
+  between the wish-ribbon poles, the keeper brushes the wish
+  onto the next skin — press paper, dye colours and chandler
+  flame feed the rising, winter hurry lifts every lantern
+  sooner, and a full wish released then pays the winter
+  premium. E fans the flame to hurry the filling. Every terrace
+  raised also hangs a kinder light over YOU: night wisps drift
+  slower toward your lantern per terrace standing. Lantern-
+  keeper families settle by the rails, and all six raised make
+  you Master of the New Year, pinned in their wish colours on
+  both maps — the sixty-fifth living system.
 - **The Breathing Vale** — the land is alive and it breathes. Every
   ninety seconds the vale completes one breath: INHALE draws mist and
   water up the shore and the beasts hold back, HELD SILENCE freezes
