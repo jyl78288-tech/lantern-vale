@@ -402,6 +402,13 @@ export function drawHud(ctx, W, H, state, minimap, time) {
                    : "🏮 Six sky-lantern plots — wish together"; })(),
         frac: state.newyear ? (state.newyear.built || []).length / 6 : 0,
         col: '#e08a3c', hot: !!(state.newyear && (state.newyearDefs || []).some((k) => state.newyear.built.includes(k.id) && (state.newyear.fill[k.id] || 0) >= 1)) },
+      { label: (() => { const kt = state.kite || { built: [], fill: {}, launches: 0 };
+                 const ready = (state.kiteDefs || []).filter((k) => kt.built.includes(k.id) && (kt.fill[k.id] || 0) >= 1).length;
+                 return kt.built.length
+                   ? `🪁 Kite fields ${kt.built.length}/6 · launches ${kt.launches || 0}${ready ? ` · 🪁 ${ready} full!` : ''}`
+                   : "🪁 Six kite field plots — read the wind"; })(),
+        frac: state.kite ? (state.kite.built || []).length / 6 : 0,
+        col: '#4f9db8', hot: !!(state.kite && (state.kiteDefs || []).some((k) => state.kite.built.includes(k.id) && (state.kite.fill[k.id] || 0) >= 1)) },
       { label: (() => { const c = state.colossus || { shards: 0, rides: 0, bells: 0 };
                  return c.riding
                    ? `🏮 Riding Tallow → ${state.colossusNext || 'the vale'} · Space bell · shards ${c.shards || 0}`
@@ -1314,6 +1321,19 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🏮', x, y + 0.5);
   }
+  // Kite field pins: kite icon in each sail colour, gold once the
+  // kite is full.
+  for (const k of state.kiteDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.kite && state.kite.built.includes(k.id);
+    const ready = built && (state.kite.fill[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪁', x, y + 0.5);
+  }
   // Tallow pin: the Walking Lantern himself, gold-ringed and pulsing,
   // so the giant is findable from any region.
   if (state.colossus && Math.hypot(state.colossus.x - vx, state.colossus.y - vy) <= VIEW) {
@@ -2166,6 +2186,24 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const works = state.newyear ? (state.newyear.built || []).length : 0;
     mapPill('Sky terraces ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
+  // Kite fields on the parchment: kite pins in six sail colours,
+  // count under the Ember Swallow Kite Field.
+  if ((state.kiteDefs || []).length) {
+    for (const k of state.kiteDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.kite && state.kite.built.includes(k.id);
+      const ready = built && (state.kite.fill[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🪁', X, Y + 1);
+    }
+    const kt0 = state.kiteDefs[0];
+    const X = mx + kt0.x * sx, Y = my + kt0.y * sy;
+    const works = state.kite ? (state.kite.built || []).length : 0;
+    mapPill('Kite fields ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
   // Tallow on the parchment: one great gold lantern pin wherever the
   // giant currently strides, labelled with his next stop.
   if (state.colossus) {
@@ -2442,7 +2480,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
   ctx.fillStyle = '#1f7a72'; ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('YOU', px, py - 22);
   ctx.fillStyle = '#5d4226';
-  const legend = '★ quest  ◆ waystone  🏘 town  🏛 wonder  ⚓ fleet  🎪 festival  📮 post  🐲 dragon  🌕 starport  ·  pins = sixty-two living systems (J journal)  ·  M/Esc';
+  const legend = '★ quest  ◆ waystone  🏘 town  🏛 wonder  ⚓ fleet  🎪 festival  📮 post  🐲 dragon  🌕 starport  ·  pins = sixty-six living systems (J journal)  ·  M/Esc';
   let legendSize = 14.5;
   ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif';
   while (ctx.measureText(legend).width > W - 360 && legendSize > 9) { legendSize -= 0.5; ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif'; }

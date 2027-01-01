@@ -783,6 +783,20 @@ and a nine-chapter quest chain that takes you across the whole map.
   keeper families settle by the rails, and all six raised make
   you Master of the New Year, pinned in their wish colours on
   both maps — the sixty-fifth living system.
+- **Kites of the Vale** — civilization learns to read the wind.
+  Six kite fields fly six great kites (Ember Swallow, Singing
+  Falls Carp, Starfall Owl, Crystal Crane, World Tree
+  Butterfly, Amber Phoenix): diamond sails climb on their
+  strings, bow tails stream down-wind, wind streamers snap on
+  their poles and the keeper works the spool — weaver cloth,
+  sawmill spars and dye colours feed the climbing, spring hurry
+  lifts every kite sooner, and a full kite launched then pays
+  the spring premium. E tugs the string to hurry the climbing.
+  Every field raised also puts the vale's wind at YOUR back:
+  sprinting drains stamina slower per field standing.
+  Kite-maker families settle by the spools, and all six raised
+  make you Master of the Winds, pinned in their sail colours on
+  both maps — the sixty-sixth living system.
 - **The Breathing Vale** — the land is alive and it breathes. Every
   ninety seconds the vale completes one breath: INHALE draws mist and
   water up the shore and the beasts hold back, HELD SILENCE freezes

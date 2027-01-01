@@ -112,6 +112,7 @@ const state = {
   smoke: { built: [], cure: {}, crates: 0, collects: 0, earned: 0, stoked: 0, stokeAt: 0 },
   bell: { built: [], tune: {}, peals: 0, collects: 0, earned: 0, swung: 0, swingAt: 0 },
   newyear: { built: [], fill: {}, releases: 0, collects: 0, earned: 0, fanned: 0, fanAt: 0 },
+  kite: { built: [], fill: {}, launches: 0, collects: 0, earned: 0, tugged: 0, tugAt: 0 },
   colossus: { x: 1250, y: 2280, wp: 1, facing: 1, phase: 0, riding: false, seen: false, rides: 0, bells: 0, bellAt: 0, shards: 0, shardT: 8, stepT: 0, printSide: 1, prints: [], drops: [] },
   resonance: { mode: {}, tuned: 0, switches: 0, form: 'ember', formSwitches: 0, poi: [] },
   tide: { t: 0, cycles: 0, lens: false, lensUses: 0, echoes: [], crits: 0, pulseDodges: 0, sand: 1, warned: false, flow: 0, flowT: 0, flowX: 884, flowY: 2151, silences: 0, settles: 0, ambushes: 0 },
@@ -8226,6 +8227,230 @@ function drawSkyLantern(k, time, lit) {
   ctx.restore();
 }
 
+
+// Kites of the Vale: civilization learns to read the wind. Six kite
+// fields fly six great kites — Ember Swallow, Singing Falls Carp,
+// Starfall Owl, Crystal Crane, World Tree Butterfly and Amber
+// Phoenix — diamond sails climbing on their strings while bow tails
+// stream and the keeper works the spool. Weaver cloth, sawmill spars
+// and dye colours feed the climbing, spring hurry lifts every kite
+// sooner and a full kite launched then pays the spring premium. E
+// tugs the string to hurry the climbing, and every field standing
+// puts the vale's wind at the bearer's back: sprinting drains
+// stamina slower per field. Kite-maker families settle by the
+// spools, all six make you Master of the Winds, and both maps pin
+// every field in its sail colour.
+const KITE_FIELDS = [
+  { id: 'ember-kite',   name: 'Ember Swallow Kite Field',      shape: 'Swallow',   icon: '🐦', x: 475,  y: 1450, coins: 85,  cost: { timber: 3, wheat: 2 },   color: '#e05a3c' },
+  { id: 'falls-kite',   name: 'Singing Falls Carp Kite Field', shape: 'Carp',      icon: '🐟', x: 1950, y: 750,  coins: 120, cost: { timber: 3, iron: 2 },    color: '#2a9db8' },
+  { id: 'star-kite',    name: 'Starfall Owl Kite Field',       shape: 'Owl',       icon: '🦉', x: 4000, y: 525,  coins: 135, cost: { timber: 3, crystal: 2 }, color: '#5a6fd0' },
+  { id: 'crystal-kite', name: 'Crystal Crane Kite Field',      shape: 'Crane',     icon: '🪶', x: 3250, y: 1275, coins: 160, cost: { timber: 3, crystal: 3 }, color: '#35b5a8' },
+  { id: 'grove-kite',   name: 'World Tree Butterfly Kite Field', shape: 'Butterfly', icon: '🦋', x: 2525, y: 2475, coins: 130, cost: { timber: 4, crystal: 2 }, color: '#9a5ac8' },
+  { id: 'amber-kite',   name: 'Amber Phoenix Kite Field',      shape: 'Phoenix',   icon: '🔥', x: 1575, y: 2525, coins: 110, cost: { timber: 3, wheat: 3 },   color: '#d99a2e' },
+];
+state.kiteDefs = KITE_FIELDS; // HUD ledger + both maps' pins
+const kiteBuilt = (k) => state.kite.built.includes(k.id);
+// Weaver cloth, sawmill spars and dye colours feed the climbing;
+// spring hurry lifts every kite sooner.
+function kiteBoost() {
+  return (1 + state.weave.built.length * 0.04 + state.saw.built.length * 0.03 + state.dye.built.length * 0.03)
+    * (seasonOf(state.day).id === 'spring' ? 1.3 : 1);
+}
+function kiteLabel(k) {
+  const K = state.kite;
+  if (!kiteBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.shape} kite, wind at your back)`;
+  const f = K.fill[k.id] || 0;
+  if (f >= 1) return `E — launch the ${k.shape} kite at ${k.name} 🪁 (launches ${K.launches} · fields ${K.built.length}/6${seasonOf(state.day).id === 'spring' ? ' · spring premium!' : ''})`;
+  const cd = Math.ceil(K.tugAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · climbing ${Math.floor(f * 100)}% · next tug in ${cd}s`
+    : `E — tug the string at ${k.name} 🪁 (hurry the climbing · ${Math.floor(f * 100)}%)`;
+}
+function interactKite(k) {
+  const K = state.kite, p = state.player;
+  if (!kiteBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then stitch the ${k.shape}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.fill[k.id] = 0.25;
+    burst(k.x, k.y - 240, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'kite-field');
+    toast(`${k.icon} ${k.name} sends its first ${k.shape} up (${K.built.length}/6)! Morale +3, and the wind already leans at your back.`, 5.5);
+    achieve('kite-first', 'First Kite Over the Vale');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of KITE_FIELDS) launchFirework(q.x, q.y - 460);
+      toast('🪁✦ ALL SIX KITE FIELDS FLYING — swallow, carp, owl, crane, butterfly and phoenix: the vale reads one wind together. You are Master of the Winds. +240 coins.', 6.5);
+      achieve('kite-all', 'Master of the Winds');
+    }
+    return;
+  }
+  if ((K.fill[k.id] || 0) >= 1) {
+    const spring = seasonOf(state.day).id === 'spring';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (spring ? 1.4 : 1));
+    K.fill[k.id] = 0.12; K.launches++; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    burst(k.x, k.y - 380, k.color, 44, 200);
+    launchFirework(k.x, k.y - 480);
+    sfx('coin'); sfx('bell'); gainXp(10, 'kite-launch');
+    toast(`${k.icon} The ${k.shape} kite climbs from ${k.name} until the string sings: +${pay} coins${spring ? ' (spring premium!)' : ''}, morale +3 · launches ${K.launches}.`, 5);
+    if (K.collects >= 10) achieve('kite-launch-10', 'Ten Kites Over the Vale');
+    return;
+  }
+  if (state.elapsed < K.tugAt) {
+    toast(`${k.icon} The ${k.shape} is still climbing — ${Math.floor((K.fill[k.id] || 0) * 100)}%. Weaver cloth, sawmill spars, dye colours and spring hurry feed the climb.`, 4);
+    sfx('pop'); return;
+  }
+  K.tugAt = state.elapsed + 14; K.tugged++;
+  K.fill[k.id] = Math.min(1, (K.fill[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 200, k.color, 30, 160);
+  sfx('bell'); gainXp(4, 'kite-tug');
+  toast(`🪁 String tugged at ${k.name}: the ${k.shape} surges — ${Math.floor(K.fill[k.id] * 100)}%.`, 4.5);
+}
+function updateKites(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.kite, p = state.player;
+  if (!K.built.length) return;
+  const boost = kiteBoost();
+  for (const k of KITE_FIELDS) {
+    if (!kiteBuilt(k)) continue;
+    const f = K.fill[k.id] || 0;
+    if (f >= 1) continue;
+    K.fill[k.id] = Math.min(1, f + dt / 44 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.fill[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.shape} kite is full at ${k.name} — E to launch it${seasonOf(state.day).id === 'spring' ? ' at the spring premium' : ''}!`, 3.4);
+  }
+}
+function drawKite(k, time, lit) {
+  const built = kiteBuilt(k);
+  const f = state.kite.fill[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(243,232,216,0.55)' : 'rgba(243,232,216,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Spare sails folded on the grass, plot or field.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 34;
+    ctx.fillStyle = k.color; ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.moveTo(bx, 26); ctx.lineTo(bx + 13, 40); ctx.lineTo(bx, 54); ctx.lineTo(bx - 13, 40);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    for (const sx of [-70, 70]) {
+      ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx, 46); ctx.lineTo(sx, -120); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-70, -120); ctx.lineTo(70, -120); ctx.stroke();
+    plotSign(`${k.icon} KITE FIELD PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    // Wind streamers on poles: the field shows its wind first.
+    for (const px of [-128, 128]) {
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(px - 4, -150, 8, 150);
+      for (let i = 0; i < 3; i++) {
+        const wy = -146 + i * 22, wave = Math.sin(time * 3.2 + i * 1.3 + k.x * 0.01) * 7;
+        ctx.strokeStyle = i % 2 ? '#f6e3c2' : k.color; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(px, wy);
+        ctx.quadraticCurveTo(px + 30, wy + wave, px + 58, wy + wave * 1.6); ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+    }
+    // The great kite: diamond sail climbing as it fills, bow tail
+    // streaming, string running down to the keeper's spool.
+    const sway = Math.sin(time * 1.1 + k.x * 0.01) * 26;
+    const kx = 60 + sway, ky = -205 - f * 125 + Math.sin(time * 1.7 + k.x) * 8;
+    const kw = 62 + f * 20, kh = 84 + f * 26;
+    ctx.strokeStyle = 'rgba(60,44,30,0.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(86, -6);
+    ctx.quadraticCurveTo(kx * 0.4, ky * 0.55, kx, ky + kh * 0.4); ctx.stroke();
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(kx, ky, 6, kx, ky, 240);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(kx, ky, 240, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(time * 1.3 + k.x) * 0.1);
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.moveTo(0, -kh); ctx.lineTo(kw, 0); ctx.lineTo(0, kh); ctx.lineTo(-kw, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,232,0.88)';
+    ctx.beginPath(); ctx.moveTo(0, -kh); ctx.lineTo(kw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, kh); ctx.lineTo(-kw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,60,34,0.8)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, -kh); ctx.lineTo(kw, 0); ctx.lineTo(0, kh); ctx.lineTo(-kw, 0);
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-kw, 0); ctx.lineTo(kw, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -kh); ctx.lineTo(0, kh); ctx.stroke();
+    ctx.font = `${Math.round(26 + f * 10)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(k.icon, 0, 0);
+    ctx.restore();
+    // Bow tail streaming down-wind from the kite's foot.
+    for (let i = 0; i < 6; i++) {
+      const t = (i + 1) / 6;
+      const tx = kx - t * 90 + Math.sin(time * 2.6 + i * 1.1 + k.x) * 12;
+      const ty = ky + kh + t * 96;
+      ctx.fillStyle = i % 2 ? '#f6e3c2' : k.color;
+      ctx.beginPath(); ctx.moveTo(tx - 11, ty - 7); ctx.lineTo(tx + 11, ty + 7);
+      ctx.lineTo(tx + 11, ty - 7); ctx.lineTo(tx - 11, ty + 7); ctx.closePath(); ctx.fill();
+    }
+    // Winch, spool and the climbing gauge on the grass.
+    ctx.fillStyle = '#a87c50';
+    ctx.beginPath(); ctx.roundRect(-96, 10, 150, 34, 9); ctx.fill();
+    ctx.fillStyle = '#6e4a2c';
+    ctx.beginPath(); ctx.arc(-52, 27, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f6e3c2'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-52, 27, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(24,18,16,0.55)';
+    ctx.beginPath(); ctx.roundRect(-60, 52, 120, 9, 4); ctx.fill();
+    ctx.fillStyle = ready ? '#ffd23c' : k.color;
+    ctx.beginPath(); ctx.roundRect(-60, 52, 120 * f, 9, 4); ctx.fill();
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪁', kx, ky - kh - 28);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('✦', kx, ky - kh - 58 + Math.sin(time * 3) * 3);
+    }
+    // The keeper working the spool, leaning into the wind.
+    const bob2 = Math.abs(Math.sin(time * 2.4 + k.x * 0.01)) * 3;
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(83, 8 - bob2, 18, 42, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(92, -2 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#54402e';
+    ctx.beginPath(); ctx.ellipse(92, -10 - bob2, 13, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(86, 14 - bob2); ctx.lineTo(70, -8 - bob2); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#8a5a34';
+    ctx.beginPath(); ctx.arc(86, -6 - bob2, 8, 0, Math.PI * 2); ctx.fill();
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} FULL · ${k.name}`
+    : `${k.icon} ${k.name} · climbing ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, 97.5); // Quiet Labels — name at the field gate, kite owns the sky
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, 85, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 98); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
 // Tallow, the Walking Lantern: the vale's far giant is alive. A stone
 // colossus with a burning lantern for a head strides a twelve-stop
 // circuit through all seven regions — meadow, pinewood, falls, tower,
@@ -8868,6 +9093,7 @@ function nearestInteract() {
   for (const k of SMOKEHOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'smoke', smoke: k, label: smokeLabel(k) };
   for (const k of BELL_TOWERS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'bell', bell: k, label: bellLabel(k) };
   for (const k of SKY_LANTERNS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'newyear', newyear: k, label: newyearLabel(k) };
+  for (const k of KITE_FIELDS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'kite', kite: k, label: kiteLabel(k) };
   for (const h of HEARTSTONES) if (dist(p.x, p.y, h.x, h.y) < 170) return { kind: 'heart', heart: h, label: heartLabel(h) };
   for (const l of CABLEWAYS) {
     if (dist(p.x, p.y, l.ax, l.ay) < 135) return { kind: 'cable', line: l, end: 'a', label: cableLabel(l, 'a') };
@@ -9593,6 +9819,8 @@ function doInteract(it) {
     interactBell(it.bell);
   } else if (it.kind === 'newyear') {
     interactNewYear(it.newyear);
+  } else if (it.kind === 'kite') {
+    interactKite(it.kite);
   } else if (it.kind === 'colossus' || it.kind === 'colossus-off') {
     interactColossus();
   } else if (it.kind === 'heart') {
@@ -9997,6 +10225,7 @@ function update(dt, time) {
   updateSmokehouses(dt);
   updateBellTowers(dt);
   updateSkyLanterns(dt);
+  updateKites(dt);
   updateColossus(dt);
   updateResonance(dt);
   updateTide(dt);
@@ -10026,7 +10255,7 @@ function update(dt, time) {
     const cap = 12 + BUILDINGS.filter((b) => v.built.includes(b.id)).reduce((a, b) => a + b.pop, 0)
       + v.built.length * 8 + OUTPOSTS.filter(outpostFounded).reduce((a, o) => a + o.pop, 0)
       + WONDERS.filter((w) => wonderBuilt(w.id)).reduce((a, w) => a + w.pop, 0)
-      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4 + state.newyear.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families, lantern-keeper families
+      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4 + state.newyear.built.length * 4 + state.kite.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families, lantern-keeper families, kite-maker families
     v.growthT += dt;
     if (v.growthT > (v.built.includes('school') ? 16 : 26) * (wonderBuilt('gardens') ? 0.65 : 1) * (1 - state.festival.morale / 400) * sawPlankFactor()) {
       v.growthT = 0;
@@ -10152,7 +10381,8 @@ function update(dt, time) {
       particles.push({ x: p.x, y: p.y - 26, vx: -p.dodgeVx * 0.08, vy: -14, life: 0.4, max: 0.4, color: 'rgba(168,230,255,0.75)', size: 6, grav: 0 });
     }
     const wantSprint = !dodging && input.sprinting() && p.stamina > 0.02 && (axis.x || axis.y);
-    if (wantSprint) p.stamina = Math.max(0, p.stamina - dt * 0.32);
+    // Kite fields put the wind at your back: sprinting drains slower per field.
+    if (wantSprint) p.stamina = Math.max(0, p.stamina - dt * 0.32 * (1 - state.kite.built.length * 0.08));
     else if (!dodging) p.stamina = Math.min(1, p.stamina + dt * 0.22 * (1 + state.brew.built.length * 0.12)); // vale brew in the flask: stamina returns faster per brewery
     let speed = state.dive.active ? (wantSprint ? 305 : 215) : state.dragon.riding ? (wantSprint ? 980 : 780) * (1 + Math.min(0.15, state.dragon.bond * 0.01)) : state.balloon.boarded ? (state.village.built.includes('works') ? 720 : 560) * (hasTech('skytrade') ? 1.15 : 1) : state.boat.boarded ? 350 : wantSprint ? 405 : 245;
     if (state.cart.mounted) speed = (onRoad(p.x, p.y) ? 700 : 470) * (hasTech('carto') ? 1.25 : 1);
@@ -11029,6 +11259,7 @@ function render(time) {
   for (const k of SMOKEHOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawSmoke(k, time, lit));
   for (const k of BELL_TOWERS) if (inView(k.x, k.y)) add(k.y + 50, () => drawBell(k, time, lit));
   for (const k of SKY_LANTERNS) if (inView(k.x, k.y)) add(k.y + 50, () => drawSkyLantern(k, time, lit));
+  for (const k of KITE_FIELDS) if (inView(k.x, k.y)) add(k.y + 50, () => drawKite(k, time, lit));
   for (const fp of state.colossus.prints) if (inView(fp.x, fp.y)) add(fp.y - 2, () => drawColossusPrint(fp, time));
   for (const dr of state.colossus.drops) if (inView(dr.x, dr.y)) add(dr.y, () => {
     const bob = Math.sin(time * 4 + dr.phase) * 4;
@@ -13914,7 +14145,7 @@ function drawJournal(ctx, W, H) {
   ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = fs(26, 800, 'Georgia, serif'); ctx.fillText('Lantern Journal', W / 2, y + 44 * u);
   ctx.fillStyle = '#8a6a3a';
-  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🏮 sky terraces ${state.newyear.built.length}/6 · wishes ${state.newyear.releases} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
+  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🏮 sky terraces ${state.newyear.built.length}/6 · wishes ${state.newyear.releases} · 🪁 kite fields ${state.kite.built.length}/6 · launches ${state.kite.launches} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
   let headerSize = 11.5;
   ctx.font = fs(headerSize);
   while (ctx.measureText(journalHeader).width > w - 44 && headerSize > 7) { headerSize -= 0.5; ctx.font = fs(headerSize); }
@@ -13975,6 +14206,7 @@ function applyShot(name) {
     state.glasshouse = { built: ['ember-glasshouse', 'grove-glasshouse', 'amber-glasshouse'], grow: { 'ember-glasshouse': 0.8, 'grove-glasshouse': 0.6, 'amber-glasshouse': 0.45 }, crates: 4, collects: 4, earned: 120, misted: 8, mistAt: 0 };
     state.smoke = { built: ['ember-smoke', 'harbor-smoke', 'amber-smoke'], cure: { 'ember-smoke': 0.8, 'harbor-smoke': 0.6, 'amber-smoke': 0.45 }, crates: 4, collects: 4, earned: 120, stoked: 8, stokeAt: 0 };
     state.newyear = { built: ['ember-sky', 'pine-sky', 'amber-sky'], fill: { 'ember-sky': 0.8, 'pine-sky': 0.6, 'amber-sky': 0.45 }, releases: 4, collects: 4, earned: 120, fanned: 8, fanAt: 0 };
+    state.kite = { built: ['ember-kite', 'falls-kite', 'amber-kite'], fill: { 'ember-kite': 1, 'falls-kite': 0.6, 'amber-kite': 0.45 }, launches: 4, collects: 4, earned: 120, tugged: 8, tugAt: 0 };
   } else if (name === 'map') {
     p.x = 2298; p.y = 1809; p.facing = 1; p.angle = 0.25; p.coins = 58; p.shards = 5; p.fireflies = 11; p.level = 3; p.maxHp = 6; p.hp = 6;
     state.discovered = ['village', 'windmill', 'bridge', 'observatory', 'worldtree'];
@@ -14556,6 +14788,24 @@ function applyShot(name) {
     state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the terrace
     state.camera.x = 1190; state.camera.y = 2700; state.camera.zoom = 0.92;
   }
+  if (name === 'kite') {
+    p.x = 1878; p.y = 750; p.facing = 1; p.angle = -Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 6; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 1852; state.pet.y = 782;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.weave.built = ['ember-weave', 'grove-weave'];
+    state.kite = { built: ['ember-kite', 'grove-kite', 'amber-kite', 'falls-kite'],
+      fill: { 'falls-kite': 1, 'ember-kite': 0.55, 'amber-kite': 0.7, 'grove-kite': 0.4 },
+      launches: 7, collects: 7, earned: 210, tugged: 12, tugAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the kite field
+    state.camera.x = 1960; state.camera.y = 620; state.camera.zoom = 0.8;
+  }
   if (name === 'town') {
     p.x = 1006; p.y = 918; p.facing = -1; p.angle = -2.4; p.coins = 240; p.essence = 6;
     p.fireflies = 15; p.level = 6; p.maxHp = 7; p.hp = 7; p.xp = 55;
@@ -15017,6 +15267,7 @@ function saveGame() {
       smoke: { built: [...state.smoke.built], cure: { ...state.smoke.cure }, crates: state.smoke.crates, collects: state.smoke.collects, earned: state.smoke.earned, stoked: state.smoke.stoked },
       bell: { built: [...state.bell.built], tune: { ...state.bell.tune }, peals: state.bell.peals, collects: state.bell.collects, earned: state.bell.earned, swung: state.bell.swung },
       newyear: { built: [...state.newyear.built], fill: { ...state.newyear.fill }, releases: state.newyear.releases, collects: state.newyear.collects, earned: state.newyear.earned, fanned: state.newyear.fanned },
+      kite: { built: [...state.kite.built], fill: { ...state.kite.fill }, launches: state.kite.launches, collects: state.kite.collects, earned: state.kite.earned, tugged: state.kite.tugged },
       colossus: { x: state.colossus.x, y: state.colossus.y, wp: state.colossus.wp, seen: state.colossus.seen, rides: state.colossus.rides, bells: state.colossus.bells, shards: state.colossus.shards },
       resonance: { mode: { ...state.resonance.mode }, tuned: state.resonance.tuned, switches: state.resonance.switches, form: state.resonance.form, formSwitches: state.resonance.formSwitches, poi: [...state.resonance.poi] },
       tide: { cycles: state.tide.cycles, lensUses: state.tide.lensUses, echoes: [...state.tide.echoes], crits: state.tide.crits, pulseDodges: state.tide.pulseDodges, flow: state.tide.flow, silences: state.tide.silences, settles: state.tide.settles, ambushes: state.tide.ambushes },
@@ -15299,6 +15550,13 @@ function loadGame() {
       releases: clamp(s.newyear.releases || 0, 0, 99999), collects: clamp(s.newyear.collects || 0, 0, 99999),
       earned: clamp(s.newyear.earned || 0, 0, 999999), fanned: clamp(s.newyear.fanned || 0, 0, 99999),
       fanAt: 0,
+    };
+    if (s.kite) state.kite = {
+      built: Array.isArray(s.kite.built) ? [...new Set(s.kite.built.filter((id) => KITE_FIELDS.some((k) => k.id === id)))] : [],
+      fill: (s.kite.fill && typeof s.kite.fill === 'object') ? s.kite.fill : {},
+      launches: clamp(s.kite.launches || 0, 0, 99999), collects: clamp(s.kite.collects || 0, 0, 99999),
+      earned: clamp(s.kite.earned || 0, 0, 999999), tugged: clamp(s.kite.tugged || 0, 0, 99999),
+      tugAt: 0,
     };
     if (s.colossus) Object.assign(state.colossus, {
       x: clamp(s.colossus.x || 1250, 80, WORLD.w - 80), y: clamp(s.colossus.y || 2280, 120, WORLD.h - 60),
