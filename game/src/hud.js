@@ -409,6 +409,13 @@ export function drawHud(ctx, W, H, state, minimap, time) {
                    : "🪁 Six kite field plots — read the wind"; })(),
         frac: state.kite ? (state.kite.built || []).length / 6 : 0,
         col: '#4f9db8', hot: !!(state.kite && (state.kiteDefs || []).some((k) => state.kite.built.includes(k.id) && (state.kite.fill[k.id] || 0) >= 1)) },
+      { label: (() => { const ic = state.ice || { built: [], fill: {}, collects: 0 };
+                 const ready = (state.iceDefs || []).filter((k) => ic.built.includes(k.id) && (ic.fill[k.id] || 0) >= 1).length;
+                 return ic.built.length
+                   ? `🧊 Ice houses ${ic.built.length}/6 · stores ${ic.collects || 0}${ready ? ` · 🧊 ${ready} full!` : ''}`
+                   : "🧊 Six ice house plots — keep winter"; })(),
+        frac: state.ice ? (state.ice.built || []).length / 6 : 0,
+        col: '#5a9db8', hot: !!(state.ice && (state.iceDefs || []).some((k) => state.ice.built.includes(k.id) && (state.ice.fill[k.id] || 0) >= 1)) },
       { label: (() => { const c = state.colossus || { shards: 0, rides: 0, bells: 0 };
                  return c.riding
                    ? `🏮 Riding Tallow → ${state.colossusNext || 'the vale'} · Space bell · shards ${c.shards || 0}`
@@ -1334,6 +1341,19 @@ export function drawMinimap(ctx, W, state, terrain, time) {
     ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🪁', x, y + 0.5);
   }
+  // Ice house pins: ice icon in each cut colour, gold once the
+  // store is full.
+  for (const k of state.iceDefs || []) {
+    if (Math.hypot(k.x - vx, k.y - vy) > VIEW) continue;
+    const [x, y] = plot(k.x, k.y);
+    const built = state.ice && state.ice.built.includes(k.id);
+    const ready = built && (state.ice.fill[k.id] || 0) >= 1;
+    ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🧊', x, y + 0.5);
+  }
   // Tallow pin: the Walking Lantern himself, gold-ringed and pulsing,
   // so the giant is findable from any region.
   if (state.colossus && Math.hypot(state.colossus.x - vx, state.colossus.y - vy) <= VIEW) {
@@ -2204,6 +2224,24 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
     const works = state.kite ? (state.kite.built || []).length : 0;
     mapPill('Kite fields ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
   }
+  // Ice houses on the parchment: ice pins in six cut colours,
+  // count under the Ember Frostkeep Ice House.
+  if ((state.iceDefs || []).length) {
+    for (const k of state.iceDefs) {
+      const X = mx + k.x * sx, Y = my + k.y * sy;
+      const built = state.ice && state.ice.built.includes(k.id);
+      const ready = built && (state.ice.fill[k.id] || 0) >= 1;
+      ctx.fillStyle = ready ? '#ffd23c' : built ? k.color : 'rgba(251,243,226,0.92)';
+      ctx.beginPath(); ctx.arc(X, Y, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🧊', X, Y + 1);
+    }
+    const ic0 = state.iceDefs[0];
+    const X = mx + ic0.x * sx, Y = my + ic0.y * sy;
+    const works = state.ice ? (state.ice.built || []).length : 0;
+    mapPill('Ice houses ' + works + '/6', X, Y + 13, 'rgba(251,243,226,0.88)', '#6a4a28', '700 13px system-ui, sans-serif', true);
+  }
   // Tallow on the parchment: one great gold lantern pin wherever the
   // giant currently strides, labelled with his next stop.
   if (state.colossus) {
@@ -2480,7 +2518,7 @@ export function drawFullMap(ctx, W, H, state, terrain, time) {
   ctx.fillStyle = '#1f7a72'; ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('YOU', px, py - 22);
   ctx.fillStyle = '#5d4226';
-  const legend = '★ quest  ◆ waystone  🏘 town  🏛 wonder  ⚓ fleet  🎪 festival  📮 post  🐲 dragon  🌕 starport  ·  pins = sixty-six living systems (J journal)  ·  M/Esc';
+  const legend = '★ quest  ◆ waystone  🏘 town  🏛 wonder  ⚓ fleet  🎪 festival  📮 post  🐲 dragon  🌕 starport  ·  pins = sixty-seven living systems (J journal)  ·  M/Esc';
   let legendSize = 14.5;
   ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif';
   while (ctx.measureText(legend).width > W - 360 && legendSize > 9) { legendSize -= 0.5; ctx.font = '600 ' + legendSize + 'px system-ui, sans-serif'; }

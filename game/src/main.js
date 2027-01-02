@@ -113,6 +113,7 @@ const state = {
   bell: { built: [], tune: {}, peals: 0, collects: 0, earned: 0, swung: 0, swingAt: 0 },
   newyear: { built: [], fill: {}, releases: 0, collects: 0, earned: 0, fanned: 0, fanAt: 0 },
   kite: { built: [], fill: {}, launches: 0, collects: 0, earned: 0, tugged: 0, tugAt: 0 },
+  ice: { built: [], fill: {}, collects: 0, earned: 0, sawn: 0, sawAt: 0 },
   colossus: { x: 1250, y: 2280, wp: 1, facing: 1, phase: 0, riding: false, seen: false, rides: 0, bells: 0, bellAt: 0, shards: 0, shardT: 8, stepT: 0, printSide: 1, prints: [], drops: [] },
   resonance: { mode: {}, tuned: 0, switches: 0, form: 'ember', formSwitches: 0, poi: [] },
   tide: { t: 0, cycles: 0, lens: false, lensUses: 0, echoes: [], crits: 0, pulseDodges: 0, sand: 1, warned: false, flow: 0, flowT: 0, flowX: 884, flowY: 2151, silences: 0, settles: 0, ambushes: 0 },
@@ -8451,6 +8452,213 @@ function drawKite(k, time, lit) {
   ctx.restore();
 }
 
+// Ice Houses of the Vale: civilization learns to keep winter. Six
+// ice houses store six cuts — Ember Hearthblock, Pinewood Pineslab,
+// Singing Falls Fallsblock, Crystal Prism, World Tree Rootblock and
+// Harbor Anchorblock — pale domes over stacked translucent blocks
+// while the keeper saws the next slab and straw bales wait by the
+// door. Sawmill saws, aqueduct water and fleet salt feed the
+// freezing, winter hurry fills every store sooner, and a full store
+// sold in summer pays the summer premium, when cold is dearest. E
+// saws the ice to hurry the freezing, and every house standing
+// keeps chilled rations for the bearer: the dodge roll recovers
+// faster per house. Ice-keeper families settle by the domes, all
+// six make you Keeper of the Cold, and both maps pin every house
+// in its cut colour.
+const ICE_HOUSES = [
+  { id: 'ember-ice',   name: 'Ember Frostkeep Ice House',       cut: 'Hearthblock', icon: '🧊', x: 425,  y: 1650, coins: 90,  cost: { timber: 3, wheat: 2 },   color: '#d97b4f' },
+  { id: 'pine-ice',    name: 'Pinewood Snowcellar Ice House',   cut: 'Pineslab',    icon: '❄️', x: 1125, y: 925,  coins: 110, cost: { timber: 3, iron: 2 },    color: '#3f8a6d' },
+  { id: 'falls-ice',   name: 'Singing Falls Ice House',         cut: 'Fallsblock',  icon: '💧', x: 1650, y: 950,  coins: 125, cost: { timber: 3, crystal: 2 }, color: '#2a9db8' },
+  { id: 'crystal-ice', name: 'Crystal Clearice Ice House',      cut: 'Prism',       icon: '💎', x: 3100, y: 1125, coins: 150, cost: { timber: 3, crystal: 3 }, color: '#35b5a8' },
+  { id: 'grove-ice',   name: 'World Tree Rootcellar Ice House', cut: 'Rootblock',   icon: '🌳', x: 2250, y: 2075, coins: 130, cost: { timber: 4, crystal: 2 }, color: '#9a5ac8' },
+  { id: 'harbor-ice',  name: 'Harbor Brineice Ice House',       cut: 'Anchorblock', icon: '⚓', x: 3300, y: 3000, coins: 135, cost: { timber: 4, iron: 2 },    color: '#2a6db8' },
+];
+state.iceDefs = ICE_HOUSES; // HUD ledger + both maps' pins
+const iceBuilt = (k) => state.ice.built.includes(k.id);
+// Sawmill saws, aqueduct water and fleet salt feed the freezing;
+// winter hurry fills every store sooner.
+function iceBoost() {
+  return (1 + state.saw.built.length * 0.04 + state.aqua.built.length * 0.03 + state.fleet.built.length * 0.03)
+    * (seasonOf(state.day).id === 'winter' ? 1.3 : 1);
+}
+function iceLabel(k) {
+  const K = state.ice;
+  if (!iceBuilt(k))
+    return `E — raise ${k.name} ${k.icon} (${costText(k.cost, k.coins)} · ${k.cut} ice, quicker dodge)`;
+  const f = K.fill[k.id] || 0;
+  if (f >= 1) return `E — sell the ${k.cut} store at ${k.name} 🧊 (stores ${K.collects} · houses ${K.built.length}/6${seasonOf(state.day).id === 'summer' ? ' · summer premium!' : ''})`;
+  const cd = Math.ceil(K.sawAt - state.elapsed);
+  return cd > 0
+    ? `${k.icon} ${k.name} · freezing ${Math.floor(f * 100)}% · next sawing in ${cd}s`
+    : `E — saw the ice at ${k.name} 🧊 (hurry the freezing · ${Math.floor(f * 100)}%)`;
+}
+function interactIce(k) {
+  const K = state.ice, p = state.player;
+  if (!iceBuilt(k)) {
+    if (!canAfford(k.cost, k.coins)) {
+      toast(`${k.icon} ${k.name} needs ${costText(k.cost, k.coins)} — gather, then cut the first ${k.cut}.`, 4);
+      sfx('pop'); return;
+    }
+    payCost(k.cost, k.coins);
+    K.built.push(k.id); K.fill[k.id] = 0.25;
+    burst(k.x, k.y - 160, k.color, 48, 210);
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    sfx('quest'); sfx('bell'); gainXp(20, 'ice-house');
+    toast(`${k.icon} ${k.name} seals its first ${k.cut} away (${K.built.length}/6)! Morale +3, and chilled rations already quicken your dodge.`, 5.5);
+    achieve('ice-first', 'First Winter Kept');
+    if (K.built.length >= 6) {
+      p.coins += 240; p.earned += 240;
+      for (const q of ICE_HOUSES) launchFirework(q.x, q.y - 320);
+      toast('🧊✦ ALL SIX ICE HOUSES SEALED — hearthblock, pineslab, fallsblock, prism, rootblock and anchorblock: the vale keeps one winter together. You are Keeper of the Cold. +240 coins.', 6.5);
+      achieve('ice-all', 'Keeper of the Cold');
+    }
+    return;
+  }
+  if ((K.fill[k.id] || 0) >= 1) {
+    const summer = seasonOf(state.day).id === 'summer';
+    const pay = Math.round((18 + K.built.length * 4 + state.festival.morale / 5) * (summer ? 1.4 : 1));
+    K.fill[k.id] = 0.12; K.collects++;
+    p.coins += pay; p.earned += pay; K.earned += pay;
+    state.festival.morale = clamp(state.festival.morale + 3, 0, 100);
+    burst(k.x, k.y - 200, k.color, 44, 200);
+    launchFirework(k.x, k.y - 340);
+    sfx('coin'); sfx('bell'); gainXp(10, 'ice-store');
+    toast(`${k.icon} The ${k.cut} store sells from ${k.name} still frosted at the edges: +${pay} coins${summer ? ' (summer premium!)' : ''}, morale +3 · stores ${K.collects}.`, 5);
+    if (K.collects >= 10) achieve('ice-store-10', 'Ten Stores of Winter');
+    return;
+  }
+  if (state.elapsed < K.sawAt) {
+    toast(`${k.icon} The ${k.cut} is still freezing — ${Math.floor((K.fill[k.id] || 0) * 100)}%. Sawmill saws, aqueduct water, fleet salt and winter hurry feed the cold.`, 4);
+    sfx('pop'); return;
+  }
+  K.sawAt = state.elapsed + 14; K.sawn++;
+  K.fill[k.id] = Math.min(1, (K.fill[k.id] || 0) + 0.18);
+  burst(k.x, k.y - 120, k.color, 30, 160);
+  sfx('bell'); gainXp(4, 'ice-saw');
+  toast(`🧊 Ice sawn at ${k.name}: the ${k.cut} store deepens — ${Math.floor(K.fill[k.id] * 100)}%.`, 4.5);
+}
+function updateIceHouses(dt) {
+  if (shot) return; // screenshot poses hold still
+  const K = state.ice, p = state.player;
+  if (!K.built.length) return;
+  const boost = iceBoost();
+  for (const k of ICE_HOUSES) {
+    if (!iceBuilt(k)) continue;
+    const f = K.fill[k.id] || 0;
+    if (f >= 1) continue;
+    K.fill[k.id] = Math.min(1, f + dt / 44 * (0.8 + state.festival.morale / 250) * boost);
+    if (K.fill[k.id] >= 1 && dist(p.x, p.y, k.x, k.y) < 1100)
+      toast(`${k.icon} The ${k.cut} store is full at ${k.name} — E to sell it${seasonOf(state.day).id === 'summer' ? ' at the summer premium' : ''}!`, 3.4);
+  }
+}
+function drawIce(k, time, lit) {
+  const built = iceBuilt(k);
+  const f = state.ice.fill[k.id] || 0;
+  const ready = built && f >= 1;
+  ctx.save(); ctx.translate(k.x, k.y);
+  ctx.fillStyle = 'rgba(24,20,30,0.30)';
+  ctx.beginPath(); ctx.ellipse(52, 58, 205, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = built ? 'rgba(232,242,248,0.6)' : 'rgba(243,232,216,0.32)';
+  ctx.beginPath(); ctx.roundRect(-190, -60, 380, 124, 30); ctx.fill();
+  ctx.strokeStyle = k.color; ctx.globalAlpha = built ? 0.85 : 0.45; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Straw bales waiting by the yard edge, plot or house: insulation
+  // is half the craft.
+  for (let i = 0; i < 3; i++) {
+    const bx = -164 + i * 36;
+    ctx.fillStyle = '#d9b45c';
+    ctx.beginPath(); ctx.roundRect(bx - 14, 26, 28, 26, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(122,90,52,0.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx - 14, 39); ctx.lineTo(bx + 14, 39); ctx.stroke();
+  }
+  if (!built) {
+    ctx.strokeStyle = k.color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.6; ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.roundRect(-167, -48, 334, 100, 22); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // Surveyed dome outline and a first sawn block on the grass.
+    ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-80, 40); ctx.quadraticCurveTo(0, -130, 80, 40); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = 'rgba(190,226,242,0.9)';
+    ctx.beginPath(); ctx.roundRect(96, 8, 44, 34, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,140,170,0.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+    plotSign(`${k.icon} ICE HOUSE PLOT`, 40, 19); // Survey stakes, not billboards
+  } else {
+    if (ready || lit) {
+      const gr = ctx.createRadialGradient(0, -70, 6, 0, -70, 230);
+      gr.addColorStop(0, ready ? 'rgba(255,224,170,0.5)' : 'rgba(255,224,170,0.3)');
+      gr.addColorStop(1, 'rgba(255,224,170,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -70, 230, 0, Math.PI * 2); ctx.fill();
+    }
+    // The dome: turf-pale mound with a snow cap, cut-colour band and
+    // a dark arched door the cold breathes out of.
+    ctx.fillStyle = '#cfdde4';
+    ctx.beginPath(); ctx.moveTo(-118, 44);
+    ctx.quadraticCurveTo(-112, -118, 0, -138);
+    ctx.quadraticCurveTo(112, -118, 118, 44);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,120,140,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath(); ctx.moveTo(-74, -96);
+    ctx.quadraticCurveTo(0, -146, 74, -96);
+    ctx.quadraticCurveTo(36, -112, 0, -106);
+    ctx.quadraticCurveTo(-36, -112, -74, -96);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = k.color; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-112, -34); ctx.quadraticCurveTo(0, -58, 112, -34); ctx.stroke();
+    ctx.fillStyle = '#2c3e4a';
+    ctx.beginPath(); ctx.moveTo(-24, 44); ctx.lineTo(-24, -6);
+    ctx.quadraticCurveTo(0, -34, 24, -6); ctx.lineTo(24, 44); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(190,226,242,0.55)';
+    ctx.beginPath(); ctx.ellipse(0, 48, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // Stacked blocks beside the door, rising as the store fills.
+    const rows = 1 + Math.round(f * 3);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < 3 - (r > 2 ? 1 : 0); c++) {
+      const bx = 62 + c * 40 - r * 8, by = 12 - r * 30;
+      ctx.fillStyle = 'rgba(186,224,242,0.92)';
+      ctx.beginPath(); ctx.roundRect(bx, by, 36, 27, 4); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,140,170,0.9)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx + 6, by + 20); ctx.lineTo(bx + 18, by + 7); ctx.stroke();
+    }
+    // Freezing gauge on the grass.
+    ctx.fillStyle = 'rgba(24,18,16,0.55)';
+    ctx.beginPath(); ctx.roundRect(-60, 52, 120, 9, 4); ctx.fill();
+    ctx.fillStyle = ready ? '#ffd23c' : k.color;
+    ctx.beginPath(); ctx.roundRect(-60, 52, 120 * f, 9, 4); ctx.fill();
+    ctx.font = '20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🧊', 0, -168);
+    if (ready) {
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.fillText('✦', 0, -196 + Math.sin(time * 3) * 3);
+    }
+    // The keeper sawing the next slab on a frame, breath fogging.
+    const bob2 = Math.abs(Math.sin(time * 2.4 + k.x * 0.01)) * 3;
+    ctx.fillStyle = 'rgba(186,224,242,0.92)';
+    ctx.beginPath(); ctx.roundRect(-152, 18, 52, 24, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,140,170,0.9)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = '#8a929c'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-140 + bob2 * 2, 6); ctx.lineTo(-112 + bob2 * 2, 20); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.roundRect(-104, -2 - bob2, 18, 44, 7); ctx.fill();
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(-95, -12 - bob2, 8.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8f2f8';
+    ctx.beginPath(); ctx.ellipse(-95, -19 - bob2, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const label = !built ? `${k.icon} ${k.name} — plot`
+    : ready ? `${k.icon} FULL · ${k.name}`
+    : `${k.icon} ${k.name} · freezing ${Math.floor(f * 100)}%`;
+  ctx.font = '800 13px system-ui, sans-serif';
+  const lw = ctx.measureText(label).width + 20;
+  ctx.globalAlpha *= labelFade(label, 0, 97.5); // Quiet Labels — name at the yard gate, dome owns the sky
+  ctx.fillStyle = 'rgba(24,18,16,0.72)';
+  ctx.beginPath(); ctx.roundRect(-lw / 2, 85, lw, 25, 8); ctx.fill();
+  ctx.fillStyle = ready ? '#ffd23c' : '#ffe9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 98); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
 // Tallow, the Walking Lantern: the vale's far giant is alive. A stone
 // colossus with a burning lantern for a head strides a twelve-stop
 // circuit through all seven regions — meadow, pinewood, falls, tower,
@@ -9094,6 +9302,7 @@ function nearestInteract() {
   for (const k of BELL_TOWERS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'bell', bell: k, label: bellLabel(k) };
   for (const k of SKY_LANTERNS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'newyear', newyear: k, label: newyearLabel(k) };
   for (const k of KITE_FIELDS) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'kite', kite: k, label: kiteLabel(k) };
+  for (const k of ICE_HOUSES) if (dist(p.x, p.y, k.x, k.y) < 185) return { kind: 'ice', ice: k, label: iceLabel(k) };
   for (const h of HEARTSTONES) if (dist(p.x, p.y, h.x, h.y) < 170) return { kind: 'heart', heart: h, label: heartLabel(h) };
   for (const l of CABLEWAYS) {
     if (dist(p.x, p.y, l.ax, l.ay) < 135) return { kind: 'cable', line: l, end: 'a', label: cableLabel(l, 'a') };
@@ -9821,6 +10030,8 @@ function doInteract(it) {
     interactNewYear(it.newyear);
   } else if (it.kind === 'kite') {
     interactKite(it.kite);
+  } else if (it.kind === 'ice') {
+    interactIce(it.ice);
   } else if (it.kind === 'colossus' || it.kind === 'colossus-off') {
     interactColossus();
   } else if (it.kind === 'heart') {
@@ -10226,6 +10437,7 @@ function update(dt, time) {
   updateBellTowers(dt);
   updateSkyLanterns(dt);
   updateKites(dt);
+  updateIceHouses(dt);
   updateColossus(dt);
   updateResonance(dt);
   updateTide(dt);
@@ -10255,7 +10467,7 @@ function update(dt, time) {
     const cap = 12 + BUILDINGS.filter((b) => v.built.includes(b.id)).reduce((a, b) => a + b.pop, 0)
       + v.built.length * 8 + OUTPOSTS.filter(outpostFounded).reduce((a, o) => a + o.pop, 0)
       + WONDERS.filter((w) => wonderBuilt(w.id)).reduce((a, w) => a + w.pop, 0)
-      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4 + state.newyear.built.length * 4 + state.kite.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families, lantern-keeper families, kite-maker families
+      + state.home.stage * 4 + state.colony.stage * 12 + state.energy.built.length * 6 + state.fleet.built.length * 4 + state.post.stamps.length * 2 + state.cable.built.length * 5 + state.aqua.built.length * 4 + state.orchard.planted.length * 5 + state.ranch.built.length * 4 + state.mine.built.length * 4 + state.meteo.built.length * 4 + state.weave.built.length * 4 + state.kiln.built.length * 4 + state.press.built.length * 4 + state.glass.built.length * 4 + state.inn.built.length * 4 + state.saw.built.length * 4 + state.dye.built.length * 4 + state.chandle.built.length * 4 + state.tan.built.length * 4 + state.brew.built.length * 4 + state.bath.built.length * 4 + state.glasshouse.built.length * 4 + state.smoke.built.length * 4 + state.bell.built.length * 4 + state.newyear.built.length * 4 + state.kite.built.length * 4 + state.ice.built.length * 4; // homestead, lunar colonists, electrified housing, sailors' cottages, postmasters, cableway keepers, water-keepers, orchard families, ranch families, miner families, observer families, weaver families, potter families, printer families, glassblower families, innkeeper families, sawyer families, dyer families, chandler families, tanner families, brewer families, bath-keeper families, gardener families, smoker families, bell-ringer families, lantern-keeper families, kite-maker families, ice-keeper families
     v.growthT += dt;
     if (v.growthT > (v.built.includes('school') ? 16 : 26) * (wonderBuilt('gardens') ? 0.65 : 1) * (1 - state.festival.morale / 400) * sawPlankFactor()) {
       v.growthT = 0;
@@ -10362,7 +10574,9 @@ function update(dt, time) {
       if (p.stamina >= rollCost) {
         const dx = (axis.x || axis.y) ? axis.x : Math.cos(p.angle);
         const dy = (axis.x || axis.y) ? axis.y : Math.sin(p.angle);
-        p.dodgeT = 0.32; p.dodgeCd = 0.55; p.dodgePerfect = false;
+        // Ice houses keep chilled rations for the bearer: the
+        // dodge roll recovers faster per house standing.
+        p.dodgeT = 0.32; p.dodgeCd = 0.55 * (1 - state.ice.built.length * 0.07); p.dodgePerfect = false;
         p.dodgeVx = dx * 760; p.dodgeVy = dy * 760;
         p.stamina -= rollCost; p.swing = 0; sfx('swing');
         const dGrade = pulseGrade();
@@ -11260,6 +11474,7 @@ function render(time) {
   for (const k of BELL_TOWERS) if (inView(k.x, k.y)) add(k.y + 50, () => drawBell(k, time, lit));
   for (const k of SKY_LANTERNS) if (inView(k.x, k.y)) add(k.y + 50, () => drawSkyLantern(k, time, lit));
   for (const k of KITE_FIELDS) if (inView(k.x, k.y)) add(k.y + 50, () => drawKite(k, time, lit));
+  for (const k of ICE_HOUSES) if (inView(k.x, k.y)) add(k.y + 50, () => drawIce(k, time, lit));
   for (const fp of state.colossus.prints) if (inView(fp.x, fp.y)) add(fp.y - 2, () => drawColossusPrint(fp, time));
   for (const dr of state.colossus.drops) if (inView(dr.x, dr.y)) add(dr.y, () => {
     const bob = Math.sin(time * 4 + dr.phase) * 4;
@@ -14145,7 +14360,7 @@ function drawJournal(ctx, W, H) {
   ctx.fillStyle = '#5a4020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = fs(26, 800, 'Georgia, serif'); ctx.fillText('Lantern Journal', W / 2, y + 44 * u);
   ctx.fillStyle = '#8a6a3a';
-  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🏮 sky terraces ${state.newyear.built.length}/6 · wishes ${state.newyear.releases} · 🪁 kite fields ${state.kite.built.length}/6 · launches ${state.kite.launches} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
+  const journalHeader = `Lv ${state.player.level} · ${state.season.icon} ${state.season.name} · Day ${state.day} · ${state.seasonsSeen.length}/4 seasons · ${state.player.coins}c · ❋${state.player.fireflies}/40 · ◆${state.waystones.length}/7 · 🌾${state.village.harvests || 0} · ☁${skyLitCount()}/5 · 🏛${(state.village.wonders || []).length}/4 · ⚔${state.player.gear || 0}/3 · 🍳${state.crafted || 0} · 🏰${state.village.watch ? state.village.sieges || 0 : '—'} · 🔬${(state.village.techs || []).length}/8 · 🚂${state.village.railway ? (state.village.rides || 0) + ' rides' : '—'} · 📜 Guild ${guildRank().rank} (${state.guild.done}) · 🤿 relics ${relicCount()}/6 · 🦪${state.pearls} · ★ talents ${(state.talents || []).length}/9 (${talentPoints()} pts, P) · 🏁 races ${state.racesDone || 0} 🥇${RACES.filter((r) => state.raceMedals[r.id] === 'gold').length}/3 · 🏠 home ${state.home.stage}/4${state.home.restedT > 0 ? ' · Rested ' + Math.ceil(state.home.restedT) + 's' : ''} · 🌕 colony ${state.colony.stage}/5 · drops ${state.colony.supplies} · 🗿 delves ${delveClearedCount()}/3 (${state.delveClears} clears) · ⚖ cargo ${cargoCount()}/${cargoCap()} · trade profit ${state.market.profit}c · 🏮 lineages ${lineageTotal()}/30 · births ${state.lineage.births} · 🦌 wildlife ${wildlifeSeenCount()}/8 · ⚡ grid ${state.energy.built.length}/5 (${gridOutput()}/${gridDemand()}MW) · ⛵ fleet ${state.fleet.built.length}/5 · voyages ${state.fleet.voyages} · 🎪 festivals ${state.festival.celebrated.length}/7 · morale ${Math.round(state.festival.morale)} · today ${todayFestival().name} · 📮 post ${state.post.delivered} letters · stamps ${state.post.stamps.length}/7${state.post.carrying ? ' · carrying to ' + postById(state.post.carrying.to).name : ''} · 💧 aqueducts ${state.aqua.built.length}/5 · surges ${state.aqua.watered} · 🌳 orchards ${state.orchard.planted.length}/6 · crates ${state.orchard.crates} · 🐑 ranches ${state.ranch.built.length}/6 · baskets ${state.ranch.baskets} · ⛏ mines ${state.mine.built.length}/6 · carts ${state.mine.carts} · 🌦 weather ${state.meteo.built.length}/6 · forecasts ${state.meteo.forecasts} · 🔮 heartstones ${resonanceTunedCount()}/7 · form ${state.resonance.form} (G) · ✦ glimmers ${state.resonance.poi.length}/28 · 🧶 looms ${state.weave.built.length}/6 · bolts ${state.weave.bolts} · 🏺 kilns ${state.kiln.built.length}/6 · firings ${state.kiln.firings} · 📜 presses ${state.press.built.length}/6 · reams ${state.press.reams} · 🪟 glassworks ${state.glass.built.length}/6 · crates ${state.glass.crates} · 🛏️ inns ${state.inn.built.length}/6 · stays ${state.inn.stays} · 🪚 sawmills ${state.saw.built.length}/6 · piles ${state.saw.piles} · 🎨 dye works ${state.dye.built.length}/6 · cloths ${state.dye.cloths} · worn ${state.dye.worn || 'undyed'} · 🕯️ chandleries ${state.chandle.built.length}/6 · crates ${state.chandle.crates} · 🧥 tanneries ${state.tan.built.length}/6 · bundles ${state.tan.bundles} · 🍺 breweries ${state.brew.built.length}/6 · barrels ${state.brew.barrels} · ♨️ bathhouses ${state.bath.built.length}/6 · soaks ${state.bath.soaks} · 🌱 glasshouses ${state.glasshouse.built.length}/6 · crates ${state.glasshouse.crates} · 🐟 smokehouses ${state.smoke.built.length}/6 · crates ${state.smoke.crates} · 🔔 bell towers ${state.bell.built.length}/6 · peals ${state.bell.peals} · 🏮 sky terraces ${state.newyear.built.length}/6 · wishes ${state.newyear.releases} · 🪁 kite fields ${state.kite.built.length}/6 · launches ${state.kite.launches} · 🧊 ice houses ${state.ice.built.length}/6 · stores ${state.ice.collects} · 🌬 breath ${breathPhase().id} · cycles ${state.tide.cycles} · 🔍 echoes ${state.tide.echoes.length}/5 (H lens) · 💓 pulse crits ${state.tide.crits} (perfect ${state.tide.perfects || 0}) · ⚔ dmg ${swordDamage()} ×1-6 capped · 🏮 Tallow shards ${state.colossus.shards} · rides ${state.colossus.rides} · bells ${state.colossus.bells} → ${state.colossusNext}`;
   let headerSize = 11.5;
   ctx.font = fs(headerSize);
   while (ctx.measureText(journalHeader).width > w - 44 && headerSize > 7) { headerSize -= 0.5; ctx.font = fs(headerSize); }
@@ -14207,6 +14422,7 @@ function applyShot(name) {
     state.smoke = { built: ['ember-smoke', 'harbor-smoke', 'amber-smoke'], cure: { 'ember-smoke': 0.8, 'harbor-smoke': 0.6, 'amber-smoke': 0.45 }, crates: 4, collects: 4, earned: 120, stoked: 8, stokeAt: 0 };
     state.newyear = { built: ['ember-sky', 'pine-sky', 'amber-sky'], fill: { 'ember-sky': 0.8, 'pine-sky': 0.6, 'amber-sky': 0.45 }, releases: 4, collects: 4, earned: 120, fanned: 8, fanAt: 0 };
     state.kite = { built: ['ember-kite', 'falls-kite', 'amber-kite'], fill: { 'ember-kite': 1, 'falls-kite': 0.6, 'amber-kite': 0.45 }, launches: 4, collects: 4, earned: 120, tugged: 8, tugAt: 0 };
+    state.ice = { built: ['ember-ice', 'falls-ice', 'harbor-ice'], fill: { 'ember-ice': 0.8, 'falls-ice': 0.6, 'harbor-ice': 0.45 }, collects: 4, earned: 120, sawn: 8, sawAt: 0 };
   } else if (name === 'map') {
     p.x = 2298; p.y = 1809; p.facing = 1; p.angle = 0.25; p.coins = 58; p.shards = 5; p.fireflies = 11; p.level = 3; p.maxHp = 6; p.hp = 6;
     state.discovered = ['village', 'windmill', 'bridge', 'observatory', 'worldtree'];
@@ -14806,6 +15022,24 @@ function applyShot(name) {
     state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the kite field
     state.camera.x = 1960; state.camera.y = 620; state.camera.zoom = 0.8;
   }
+  if (name === 'ice') {
+    p.x = 1662; p.y = 1042; p.facing = 1; p.angle = -Math.PI / 2; p.hurtCd = 999;
+    p.coins = 480; p.essence = 8; p.fireflies = 16; p.level = 7; p.maxHp = 7; p.hp = 6; p.xp = 60;
+    state.discovered = LANDMARKS.map((l) => l.id);
+    state.questIndex = 6; state.beaconLit = true; lanterns.forEach((l) => { l.lit = true; });
+    state.achievements.pet = true; state.pet.x = 1636; state.pet.y = 1074;
+    state.village.built = ['bakery', 'smithy', 'school'];
+    state.village.pop = 96; state.village.gen = 3; state.village.research = 17;
+    state.village.stock = { wheat: 8, timber: 9, iron: 5, crystal: 3, star: 1 };
+    state.saw.built = ['ember-saw', 'grove-saw'];
+    state.ice = { built: ['ember-ice', 'pine-ice', 'grove-ice', 'falls-ice'],
+      fill: { 'falls-ice': 1, 'ember-ice': 0.55, 'pine-ice': 0.7, 'grove-ice': 0.4 },
+      collects: 7, earned: 210, sawn: 12, sawAt: 0 };
+    state.festival.morale = 72;
+    state.timeOfDay = 0.42;
+    state.balloon.x = 1620; state.balloon.y = 1420; // keep the E prompt on the ice house
+    state.camera.x = 1660; state.camera.y = 880; state.camera.zoom = 0.8;
+  }
   if (name === 'town') {
     p.x = 1006; p.y = 918; p.facing = -1; p.angle = -2.4; p.coins = 240; p.essence = 6;
     p.fireflies = 15; p.level = 6; p.maxHp = 7; p.hp = 7; p.xp = 55;
@@ -15268,6 +15502,7 @@ function saveGame() {
       bell: { built: [...state.bell.built], tune: { ...state.bell.tune }, peals: state.bell.peals, collects: state.bell.collects, earned: state.bell.earned, swung: state.bell.swung },
       newyear: { built: [...state.newyear.built], fill: { ...state.newyear.fill }, releases: state.newyear.releases, collects: state.newyear.collects, earned: state.newyear.earned, fanned: state.newyear.fanned },
       kite: { built: [...state.kite.built], fill: { ...state.kite.fill }, launches: state.kite.launches, collects: state.kite.collects, earned: state.kite.earned, tugged: state.kite.tugged },
+      ice: { built: [...state.ice.built], fill: { ...state.ice.fill }, collects: state.ice.collects, earned: state.ice.earned, sawn: state.ice.sawn },
       colossus: { x: state.colossus.x, y: state.colossus.y, wp: state.colossus.wp, seen: state.colossus.seen, rides: state.colossus.rides, bells: state.colossus.bells, shards: state.colossus.shards },
       resonance: { mode: { ...state.resonance.mode }, tuned: state.resonance.tuned, switches: state.resonance.switches, form: state.resonance.form, formSwitches: state.resonance.formSwitches, poi: [...state.resonance.poi] },
       tide: { cycles: state.tide.cycles, lensUses: state.tide.lensUses, echoes: [...state.tide.echoes], crits: state.tide.crits, pulseDodges: state.tide.pulseDodges, flow: state.tide.flow, silences: state.tide.silences, settles: state.tide.settles, ambushes: state.tide.ambushes },
@@ -15557,6 +15792,13 @@ function loadGame() {
       launches: clamp(s.kite.launches || 0, 0, 99999), collects: clamp(s.kite.collects || 0, 0, 99999),
       earned: clamp(s.kite.earned || 0, 0, 999999), tugged: clamp(s.kite.tugged || 0, 0, 99999),
       tugAt: 0,
+    };
+    if (s.ice) state.ice = {
+      built: Array.isArray(s.ice.built) ? [...new Set(s.ice.built.filter((id) => ICE_HOUSES.some((k) => k.id === id)))] : [],
+      fill: (s.ice.fill && typeof s.ice.fill === 'object') ? s.ice.fill : {},
+      collects: clamp(s.ice.collects || 0, 0, 99999),
+      earned: clamp(s.ice.earned || 0, 0, 999999), sawn: clamp(s.ice.sawn || 0, 0, 99999),
+      sawAt: 0,
     };
     if (s.colossus) Object.assign(state.colossus, {
       x: clamp(s.colossus.x || 1250, 80, WORLD.w - 80), y: clamp(s.colossus.y || 2280, 120, WORLD.h - 60),

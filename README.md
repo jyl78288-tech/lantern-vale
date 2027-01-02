@@ -797,6 +797,20 @@ and a nine-chapter quest chain that takes you across the whole map.
   Kite-maker families settle by the spools, and all six raised
   make you Master of the Winds, pinned in their sail colours on
   both maps — the sixty-sixth living system.
+- **Ice Houses of the Vale** — civilization learns to keep
+  winter. Six ice houses store six cuts (Ember Hearthblock,
+  Pinewood Pineslab, Singing Falls Fallsblock, Crystal Prism,
+  World Tree Rootblock, Harbor Anchorblock): pale domes over
+  stacked translucent blocks, straw bales by the door and the
+  keeper sawing the next slab — sawmill saws, aqueduct water
+  and fleet salt feed the freezing, winter hurry fills every
+  store sooner, and a full store sold in summer pays the
+  summer premium, when cold is dearest. E saws the ice to
+  hurry the freezing. Every house raised also keeps chilled
+  rations for YOU: the dodge roll recovers faster per house
+  standing. Ice-keeper families settle by the domes, and all
+  six raised make you Keeper of the Cold, pinned in their cut
+  colours on both maps — the sixty-seventh living system.
 - **The Breathing Vale** — the land is alive and it breathes. Every
   ninety seconds the vale completes one breath: INHALE draws mist and
   water up the shore and the beasts hold back, HELD SILENCE freezes
